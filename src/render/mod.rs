@@ -13,12 +13,17 @@ use crate::layout::{node_bbox_in_cells, Viewport};
 use self::nodes::draw_node;
 use self::theme::Theme;
 
-/// Render every visible node in `canvas` onto `buf`. Edges and groups
-/// gain dedicated passes in later tasks; v0.4 here just walks nodes
-/// in source order.
+/// Render every visible node in `canvas` onto `buf`. Groups draw
+/// first so that child nodes overlap them, matching the layered
+/// look of the Obsidian canvas.
 pub fn render_canvas(canvas: &Canvas, vp: &Viewport, theme: &Theme, buf: &mut Buffer) {
     let area = buf.area;
-    for node in &canvas.nodes {
+    let (groups, others): (Vec<_>, Vec<_>) = canvas
+        .nodes
+        .iter()
+        .partition(|n| matches!(n, crate::canvas::Node::Group(_)));
+
+    for node in groups.iter().chain(others.iter()) {
         let Some(rect) = node_bbox_in_cells(node, vp) else {
             continue;
         };

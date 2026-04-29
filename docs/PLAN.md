@@ -95,7 +95,7 @@ Construir o CLI `jcv` — viewer de ficheiros `.canvas` (JSON Canvas 1.0) no ter
   - **Files:** `src/input.rs`, `src/app.rs`, `src/render/mod.rs` (overlay)
   - **Scope:** M
 
-- [ ] **Task 6: Render dos 4 tipos de node**
+- [x] **Task 6: Render dos 4 tipos de node**
   - **Descrição:** Estender `render/nodes.rs` para `FileNode` (path + ícone tipo `📄` ou `[F]` se `NO_COLOR`/sem unicode), `LinkNode` (URL com OSC 8 hyperlink onde suportado), `GroupNode` (bordas a tracejado a conter visualmente os filhos). Cores do node respeitam `color` field do JSON Canvas + tema fallback.
   - **Acceptance:**
     - [ ] Fixture `all-node-types.canvas` renderiza os 4 tipos distintamente
