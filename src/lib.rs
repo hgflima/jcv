@@ -3,3 +3,4 @@
 //! Re-exports the public modules used by the binary and integration tests.
 
 pub mod canvas;
+pub mod layout;

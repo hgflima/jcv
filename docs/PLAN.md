@@ -52,7 +52,7 @@ Construir o CLI `jcv` — viewer de ficheiros `.canvas` (JSON Canvas 1.0) no ter
 
 ### Phase 2: Render estático
 
-- [ ] **Task 3: Viewport + transform**
+- [x] **Task 3: Viewport + transform**
   - **Descrição:** `Viewport { offset_x, offset_y, zoom, term_size }`. `transform.rs`: canvas px → cell grid usando `cells_per_px` (default 1/8 horizontal, 1/16 vertical, conforme SPEC §9). Função `node_bbox_in_cells(node, viewport) -> Option<Rect>` (None se fora do viewport).
   - **Acceptance:**
     - [ ] Unit tests: node em (0,0) com viewport em (0,0) → bbox correcto
