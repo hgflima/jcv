@@ -107,7 +107,7 @@ Construir o CLI `jcv` — viewer de ficheiros `.canvas` (JSON Canvas 1.0) no ter
   - **Files:** `src/render/nodes.rs`, `src/render/theme.rs`, snapshots
   - **Scope:** M
 
-- [ ] **Task 7: Render de edges (Manhattan ASCII)**
+- [x] **Task 7: Render de edges (Manhattan ASCII)**
   - **Descrição:** `render/edges.rs`: routing Manhattan simples — sair pelo `fromSide`, entrar pelo `toSide`, com 1 cotovelo. Box-drawing chars (`─│┌┐└┘`) com fallback ASCII (`-|+`) se `NO_COLOR` ou TERM básico. Setas (`▶◀▲▼` ou `>`/`<`/`^`/`v`). Labels desenham-se a meio do segmento mais longo.
   - **Acceptance:**
     - [ ] Edges entre nodes em `all-node-types.canvas` aparecem ligados

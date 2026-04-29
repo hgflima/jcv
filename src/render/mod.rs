@@ -1,5 +1,6 @@
 //! Rendering pipeline: nodes → ratatui widgets onto a frame.
 
+pub mod edges;
 pub mod nodes;
 pub mod overlay;
 pub mod theme;
@@ -31,6 +32,8 @@ pub fn render_canvas(canvas: &Canvas, vp: &Viewport, theme: &Theme, buf: &mut Bu
         let Some(rect) = clipped else { continue };
         draw_node(node, rect, theme, buf);
     }
+
+    edges::render_edges(canvas, vp, theme, buf);
 }
 
 fn clip_to_area(rect: crate::layout::CellRect, area: Rect) -> Option<Rect> {
