@@ -1,0 +1,58 @@
+{
+  "nodes": [
+    {
+      "id": "t1",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 200,
+      "height": 60,
+      "text": "Text node",
+      "color": "1"
+    },
+    {
+      "id": "f1",
+      "type": "file",
+      "x": 250,
+      "y": 0,
+      "width": 200,
+      "height": 60,
+      "file": "notes/example.md"
+    },
+    {
+      "id": "l1",
+      "type": "link",
+      "x": 0,
+      "y": 100,
+      "width": 200,
+      "height": 60,
+      "url": "https://jsoncanvas.org/"
+    },
+    {
+      "id": "g1",
+      "type": "group",
+      "x": -50,
+      "y": -50,
+      "width": 600,
+      "height": 300,
+      "label": "Group A",
+      "color": "4"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "fromNode": "t1",
+      "fromSide": "right",
+      "toNode": "f1",
+      "toSide": "left",
+      "label": "ref",
+      "color": "2"
+    },
+    {
+      "id": "e2",
+      "fromNode": "t1",
+      "toNode": "l1"
+    }
+  ]
+}

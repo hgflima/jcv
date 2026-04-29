@@ -21,7 +21,7 @@ Construir o CLI `jcv` — viewer de ficheiros `.canvas` (JSON Canvas 1.0) no ter
 
 ### Phase 1: Foundation
 
-- [ ] **Task 1: Scaffold do projecto Rust**
+- [x] **Task 1: Scaffold do projecto Rust**
   - **Descrição:** Inicializar `Cargo.toml`, estrutura de directórios da SPEC §4, `main.rs` mínimo, `clap` com `<file>` + `--version` + `--help`, `tracing` a ficheiro em `$XDG_STATE_HOME/jcv/log` (ou `~/.local/state/jcv/log`), `LICENSE` (MIT), `.gitignore`.
   - **Acceptance:**
     - [ ] `cargo build` passa
@@ -33,7 +33,7 @@ Construir o CLI `jcv` — viewer de ficheiros `.canvas` (JSON Canvas 1.0) no ter
   - **Files:** `Cargo.toml`, `src/main.rs`, `LICENSE`, `.gitignore`
   - **Scope:** S
 
-- [ ] **Task 2: Modelo + parser JSON Canvas 1.0**
+- [x] **Task 2: Modelo + parser JSON Canvas 1.0**
   - **Descrição:** Tipos `Canvas`, `Node` (enum tagged: text/file/link/group), `Edge` em `src/canvas/model.rs`. Parser com `serde_json` em `parse.rs`. Constante de versão em `spec_version.rs`. Erro de parse aponta linha/coluna do JSON. Fixtures: `empty`, `single-text`, `all-node-types`, `obsidian-export` (precisamos exportar uma a partir do Obsidian — TODO).
   - **Acceptance:**
     - [ ] Carrega `tests/fixtures/all-node-types.canvas` sem erro
