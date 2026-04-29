@@ -138,7 +138,7 @@ Construir o CLI `jcv` — viewer de ficheiros `.canvas` (JSON Canvas 1.0) no ter
   - **Files:** `src/watcher.rs`, `src/app.rs`
   - **Scope:** M
 
-- [ ] **Task 9: Robustez + UX de erros**
+- [x] **Task 9: Robustez + UX de erros**
   - **Descrição:** Erros de parse mostram path + linha + coluna em banner. `--help` documenta keymap completo. Ficheiro inexistente: erro CLI claro (não TUI). `panic` handler global → restore terminal + log + exit não-zero. Verificar perf alvo (<100 ms para 100 nodes em release) com `cargo bench` ad-hoc ou `time` simples.
   - **Acceptance:**
     - [ ] Painel mental review da SPEC §8 — todos os bullets a ✓ excepto release/README
