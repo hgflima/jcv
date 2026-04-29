@@ -6,9 +6,17 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseEvent, MouseEventKi
 /// Pan step in cells per keypress. Small enough to stay smooth, large
 /// enough that hjkl feels responsive on big canvases.
 pub const PAN_STEP: i32 = 5;
+/// Pan step for mouse-wheel events. Trackpads / Magic Mouse fire 10+
+/// events per physical "tick", so reusing `PAN_STEP` overshoots and
+/// flings the canvas off-screen. 1 cell/event keeps a tick at ~10 cells.
+pub const MOUSE_PAN_STEP: i32 = 1;
 /// Geometric zoom factor. 1.25× per `+` keeps zooming snappy without
 /// jumping over content.
 pub const ZOOM_FACTOR: f32 = 1.25;
+/// Geometric zoom factor for `Alt + scroll`. Smaller than `ZOOM_FACTOR`
+/// because wheel events arrive in dense rajadas — 1.05× compounds to
+/// roughly the same `+` behaviour over a single physical tick.
+pub const MOUSE_ZOOM_FACTOR: f32 = 1.05;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Action {
@@ -82,33 +90,33 @@ pub fn dispatch_mouse(event: MouseEvent, help_open: bool) -> Action {
     let shift = event.modifiers.contains(KeyModifiers::SHIFT);
     match event.kind {
         MouseEventKind::ScrollUp if alt => Action::Zoom {
-            factor: ZOOM_FACTOR,
+            factor: MOUSE_ZOOM_FACTOR,
         },
         MouseEventKind::ScrollDown if alt => Action::Zoom {
-            factor: 1.0 / ZOOM_FACTOR,
+            factor: 1.0 / MOUSE_ZOOM_FACTOR,
         },
         MouseEventKind::ScrollUp if shift => Action::Pan {
-            dx: -PAN_STEP,
+            dx: -MOUSE_PAN_STEP,
             dy: 0,
         },
         MouseEventKind::ScrollDown if shift => Action::Pan {
-            dx: PAN_STEP,
+            dx: MOUSE_PAN_STEP,
             dy: 0,
         },
         MouseEventKind::ScrollUp => Action::Pan {
             dx: 0,
-            dy: -PAN_STEP,
+            dy: -MOUSE_PAN_STEP,
         },
         MouseEventKind::ScrollDown => Action::Pan {
             dx: 0,
-            dy: PAN_STEP,
+            dy: MOUSE_PAN_STEP,
         },
         MouseEventKind::ScrollLeft => Action::Pan {
-            dx: -PAN_STEP,
+            dx: -MOUSE_PAN_STEP,
             dy: 0,
         },
         MouseEventKind::ScrollRight => Action::Pan {
-            dx: PAN_STEP,
+            dx: MOUSE_PAN_STEP,
             dy: 0,
         },
         _ => Action::None,
@@ -232,7 +240,7 @@ mod tests {
             dispatch_mouse(m(MouseEventKind::ScrollUp, KeyModifiers::NONE), false),
             Action::Pan {
                 dx: 0,
-                dy: -PAN_STEP
+                dy: -MOUSE_PAN_STEP
             }
         );
     }
@@ -243,7 +251,7 @@ mod tests {
             dispatch_mouse(m(MouseEventKind::ScrollDown, KeyModifiers::NONE), false),
             Action::Pan {
                 dx: 0,
-                dy: PAN_STEP
+                dy: MOUSE_PAN_STEP
             }
         );
     }
@@ -253,7 +261,7 @@ mod tests {
         assert_eq!(
             dispatch_mouse(m(MouseEventKind::ScrollLeft, KeyModifiers::NONE), false),
             Action::Pan {
-                dx: -PAN_STEP,
+                dx: -MOUSE_PAN_STEP,
                 dy: 0
             }
         );
@@ -264,7 +272,7 @@ mod tests {
         assert_eq!(
             dispatch_mouse(m(MouseEventKind::ScrollRight, KeyModifiers::NONE), false),
             Action::Pan {
-                dx: PAN_STEP,
+                dx: MOUSE_PAN_STEP,
                 dy: 0
             }
         );
@@ -275,7 +283,7 @@ mod tests {
         assert_eq!(
             dispatch_mouse(m(MouseEventKind::ScrollUp, KeyModifiers::SHIFT), false),
             Action::Pan {
-                dx: -PAN_STEP,
+                dx: -MOUSE_PAN_STEP,
                 dy: 0
             }
         );
@@ -286,7 +294,7 @@ mod tests {
         assert_eq!(
             dispatch_mouse(m(MouseEventKind::ScrollDown, KeyModifiers::SHIFT), false),
             Action::Pan {
-                dx: PAN_STEP,
+                dx: MOUSE_PAN_STEP,
                 dy: 0
             }
         );
@@ -295,7 +303,7 @@ mod tests {
     #[test]
     fn alt_scroll_up_zooms_in() {
         match dispatch_mouse(m(MouseEventKind::ScrollUp, KeyModifiers::ALT), false) {
-            Action::Zoom { factor } => assert!((factor - ZOOM_FACTOR).abs() < f32::EPSILON),
+            Action::Zoom { factor } => assert!((factor - MOUSE_ZOOM_FACTOR).abs() < f32::EPSILON),
             other => panic!("got {other:?}"),
         }
     }
@@ -303,7 +311,9 @@ mod tests {
     #[test]
     fn alt_scroll_down_zooms_out() {
         match dispatch_mouse(m(MouseEventKind::ScrollDown, KeyModifiers::ALT), false) {
-            Action::Zoom { factor } => assert!((factor - 1.0 / ZOOM_FACTOR).abs() < f32::EPSILON),
+            Action::Zoom { factor } => {
+                assert!((factor - 1.0 / MOUSE_ZOOM_FACTOR).abs() < f32::EPSILON)
+            }
             other => panic!("got {other:?}"),
         }
     }
@@ -318,7 +328,7 @@ mod tests {
             ),
             false,
         ) {
-            Action::Zoom { factor } => assert!((factor - ZOOM_FACTOR).abs() < f32::EPSILON),
+            Action::Zoom { factor } => assert!((factor - MOUSE_ZOOM_FACTOR).abs() < f32::EPSILON),
             other => panic!("got {other:?}"),
         }
     }
