@@ -1,7 +1,7 @@
-//! Keyboard input dispatch. Pure function from key event → `Action`
+//! Keyboard and mouse input dispatch. Pure functions from event → `Action`
 //! so the keymap is unit-testable without spinning up a TUI.
 
-use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseEvent, MouseEventKind};
 
 /// Pan step in cells per keypress. Small enough to stay smooth, large
 /// enough that hjkl feels responsive on big canvases.
@@ -68,10 +68,59 @@ pub fn dispatch(key: KeyEvent, help_open: bool) -> Action {
     }
 }
 
+/// Map a mouse event to an [`Action`]. Same purity contract as [`dispatch`]:
+/// no I/O, no state — just a switch fully unit-testable.
+///
+/// `Alt + scroll` zooms; `Shift + scroll` pans horizontally; plain scroll pans
+/// vertically. Native horizontal scroll (trackpad) pans horizontally without
+/// modifiers. See `docs/SPEC-mouse-scroll.md` for the full mapping.
+pub fn dispatch_mouse(event: MouseEvent, help_open: bool) -> Action {
+    if help_open {
+        return Action::None;
+    }
+    let alt = event.modifiers.contains(KeyModifiers::ALT);
+    let shift = event.modifiers.contains(KeyModifiers::SHIFT);
+    match event.kind {
+        MouseEventKind::ScrollUp if alt => Action::Zoom {
+            factor: ZOOM_FACTOR,
+        },
+        MouseEventKind::ScrollDown if alt => Action::Zoom {
+            factor: 1.0 / ZOOM_FACTOR,
+        },
+        MouseEventKind::ScrollUp if shift => Action::Pan {
+            dx: -PAN_STEP,
+            dy: 0,
+        },
+        MouseEventKind::ScrollDown if shift => Action::Pan {
+            dx: PAN_STEP,
+            dy: 0,
+        },
+        MouseEventKind::ScrollUp => Action::Pan {
+            dx: 0,
+            dy: -PAN_STEP,
+        },
+        MouseEventKind::ScrollDown => Action::Pan {
+            dx: 0,
+            dy: PAN_STEP,
+        },
+        MouseEventKind::ScrollLeft => Action::Pan {
+            dx: -PAN_STEP,
+            dy: 0,
+        },
+        MouseEventKind::ScrollRight => Action::Pan {
+            dx: PAN_STEP,
+            dy: 0,
+        },
+        _ => Action::None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers};
+    use crossterm::event::{
+        KeyCode, KeyEvent, KeyEventKind, KeyEventState, KeyModifiers, MouseEvent, MouseEventKind,
+    };
 
     fn k(code: KeyCode) -> KeyEvent {
         KeyEvent {
@@ -79,6 +128,15 @@ mod tests {
             modifiers: KeyModifiers::NONE,
             kind: KeyEventKind::Press,
             state: KeyEventState::NONE,
+        }
+    }
+
+    fn m(kind: MouseEventKind, modifiers: KeyModifiers) -> MouseEvent {
+        MouseEvent {
+            kind,
+            column: 0,
+            row: 0,
+            modifiers,
         }
     }
 
@@ -166,5 +224,143 @@ mod tests {
     fn question_toggles_help() {
         assert_eq!(dispatch(k(KeyCode::Char('?')), false), Action::ToggleHelp);
         assert_eq!(dispatch(k(KeyCode::Char('?')), true), Action::ToggleHelp);
+    }
+
+    #[test]
+    fn scroll_up_pans_up() {
+        assert_eq!(
+            dispatch_mouse(m(MouseEventKind::ScrollUp, KeyModifiers::NONE), false),
+            Action::Pan {
+                dx: 0,
+                dy: -PAN_STEP
+            }
+        );
+    }
+
+    #[test]
+    fn scroll_down_pans_down() {
+        assert_eq!(
+            dispatch_mouse(m(MouseEventKind::ScrollDown, KeyModifiers::NONE), false),
+            Action::Pan {
+                dx: 0,
+                dy: PAN_STEP
+            }
+        );
+    }
+
+    #[test]
+    fn scroll_left_pans_left() {
+        assert_eq!(
+            dispatch_mouse(m(MouseEventKind::ScrollLeft, KeyModifiers::NONE), false),
+            Action::Pan {
+                dx: -PAN_STEP,
+                dy: 0
+            }
+        );
+    }
+
+    #[test]
+    fn scroll_right_pans_right() {
+        assert_eq!(
+            dispatch_mouse(m(MouseEventKind::ScrollRight, KeyModifiers::NONE), false),
+            Action::Pan {
+                dx: PAN_STEP,
+                dy: 0
+            }
+        );
+    }
+
+    #[test]
+    fn shift_scroll_up_pans_left() {
+        assert_eq!(
+            dispatch_mouse(m(MouseEventKind::ScrollUp, KeyModifiers::SHIFT), false),
+            Action::Pan {
+                dx: -PAN_STEP,
+                dy: 0
+            }
+        );
+    }
+
+    #[test]
+    fn shift_scroll_down_pans_right() {
+        assert_eq!(
+            dispatch_mouse(m(MouseEventKind::ScrollDown, KeyModifiers::SHIFT), false),
+            Action::Pan {
+                dx: PAN_STEP,
+                dy: 0
+            }
+        );
+    }
+
+    #[test]
+    fn alt_scroll_up_zooms_in() {
+        match dispatch_mouse(m(MouseEventKind::ScrollUp, KeyModifiers::ALT), false) {
+            Action::Zoom { factor } => assert!((factor - ZOOM_FACTOR).abs() < f32::EPSILON),
+            other => panic!("got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn alt_scroll_down_zooms_out() {
+        match dispatch_mouse(m(MouseEventKind::ScrollDown, KeyModifiers::ALT), false) {
+            Action::Zoom { factor } => assert!((factor - 1.0 / ZOOM_FACTOR).abs() < f32::EPSILON),
+            other => panic!("got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn alt_takes_precedence_over_shift() {
+        // Both modifiers: zoom wins (Alt is the explicit zoom modifier).
+        match dispatch_mouse(
+            m(
+                MouseEventKind::ScrollUp,
+                KeyModifiers::ALT | KeyModifiers::SHIFT,
+            ),
+            false,
+        ) {
+            Action::Zoom { factor } => assert!((factor - ZOOM_FACTOR).abs() < f32::EPSILON),
+            other => panic!("got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn help_open_swallows_mouse() {
+        for kind in [
+            MouseEventKind::ScrollUp,
+            MouseEventKind::ScrollDown,
+            MouseEventKind::ScrollLeft,
+            MouseEventKind::ScrollRight,
+        ] {
+            assert_eq!(
+                dispatch_mouse(m(kind, KeyModifiers::NONE), true),
+                Action::None
+            );
+            assert_eq!(
+                dispatch_mouse(m(kind, KeyModifiers::ALT), true),
+                Action::None
+            );
+            assert_eq!(
+                dispatch_mouse(m(kind, KeyModifiers::SHIFT), true),
+                Action::None
+            );
+        }
+    }
+
+    #[test]
+    fn other_mouse_events_are_noops() {
+        assert_eq!(
+            dispatch_mouse(m(MouseEventKind::Moved, KeyModifiers::NONE), false),
+            Action::None
+        );
+        assert_eq!(
+            dispatch_mouse(
+                m(
+                    MouseEventKind::Down(crossterm::event::MouseButton::Left),
+                    KeyModifiers::NONE
+                ),
+                false
+            ),
+            Action::None
+        );
     }
 }
