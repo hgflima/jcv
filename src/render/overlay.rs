@@ -2,6 +2,7 @@
 
 use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
+use ratatui::style::Color;
 use ratatui::widgets::{Block, Borders, Clear, Paragraph, Widget, Wrap};
 
 use super::theme::Theme;
@@ -40,4 +41,24 @@ pub fn draw_help_overlay(area: Rect, theme: &Theme, buf: &mut Buffer) {
         .wrap(Wrap { trim: false })
         .block(block)
         .render(modal, buf);
+}
+
+/// Stripe along the top of the screen showing the latest reload error.
+/// The previous canvas keeps rendering underneath.
+pub fn draw_error_banner(area: Rect, msg: &str, theme: &Theme, buf: &mut Buffer) {
+    if area.width < 4 {
+        return;
+    }
+    let h = 3.min(area.height);
+    let banner = Rect::new(area.x, area.y, area.width, h);
+    Clear.render(banner, buf);
+    let block = Block::default()
+        .title(" reload error ")
+        .borders(Borders::ALL)
+        .border_style(theme.style(Color::Red));
+    Paragraph::new(msg)
+        .style(theme.style(Color::Red))
+        .wrap(Wrap { trim: true })
+        .block(block)
+        .render(banner, buf);
 }

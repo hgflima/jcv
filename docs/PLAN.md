@@ -126,7 +126,7 @@ Construir o CLI `jcv` — viewer de ficheiros `.canvas` (JSON Canvas 1.0) no ter
 
 ### Phase 4: Live reload e robustez
 
-- [ ] **Task 8: File watcher**
+- [x] **Task 8: File watcher**
   - **Descrição:** `watcher.rs`: thread com `notify` watcher, debounce ~100 ms, envia evento `Reload` por `mpsc::channel` para o event loop. App recebe → re-parse → se OK actualiza estado, se erro mostra banner de erro mas mantém estado anterior (não crasha). Targets <500 ms da gravação ao re-render.
   - **Acceptance:**
     - [ ] Editar fixture externamente actualiza vista em <500 ms

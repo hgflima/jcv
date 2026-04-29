@@ -2,6 +2,7 @@
 
 use std::io::{self, Stdout};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use anyhow::{Context, Result};
 use crossterm::event::{self, Event, KeyEventKind};
@@ -15,8 +16,9 @@ use ratatui::Terminal;
 use crate::canvas::{parse, Canvas};
 use crate::input::{dispatch, Action};
 use crate::layout::Viewport;
-use crate::render::overlay::draw_help_overlay;
+use crate::render::overlay::{draw_error_banner, draw_help_overlay};
 use crate::render::{render_canvas, theme::Theme};
+use crate::watcher::FileWatcher;
 
 type Tui = Terminal<CrosstermBackend<Stdout>>;
 
@@ -57,6 +59,8 @@ pub struct App {
     pub theme: Theme,
     pub help_open: bool,
     pub should_quit: bool,
+    /// Last reload error, shown as a banner. Cleared on a successful reload.
+    pub error_banner: Option<String>,
 }
 
 impl App {
@@ -68,6 +72,22 @@ impl App {
             theme: Theme::from_env(),
             help_open: false,
             should_quit: false,
+            error_banner: None,
+        }
+    }
+
+    pub fn reload(&mut self) {
+        match parse::load(&self.path) {
+            Ok(c) => {
+                self.canvas = c;
+                self.error_banner = None;
+                tracing::info!(path = %self.path.display(), "reloaded canvas");
+            }
+            Err(e) => {
+                let msg = format!("{e}");
+                tracing::warn!(error = %msg, "reload failed; keeping previous canvas");
+                self.error_banner = Some(msg);
+            }
         }
     }
 
@@ -87,13 +107,20 @@ pub fn run(path: &Path) -> Result<()> {
     let canvas = parse::load(path).with_context(|| format!("loading {}", path.display()))?;
     let mut app = App::new(path.to_path_buf(), canvas);
 
+    let (watcher, reload_rx) = FileWatcher::spawn(path)?;
+
     let mut guard = TerminalGuard::new()?;
-    let result = event_loop(&mut app, guard.terminal());
+    let result = event_loop(&mut app, guard.terminal(), &reload_rx);
     drop(guard);
+    drop(watcher);
     result
 }
 
-fn event_loop(app: &mut App, terminal: &mut Tui) -> Result<()> {
+fn event_loop(
+    app: &mut App,
+    terminal: &mut Tui,
+    reload_rx: &std::sync::mpsc::Receiver<crate::watcher::Reload>,
+) -> Result<()> {
     while !app.should_quit {
         terminal.draw(|frame| {
             let area = frame.area();
@@ -101,15 +128,24 @@ fn event_loop(app: &mut App, terminal: &mut Tui) -> Result<()> {
             app.viewport.rows = area.height;
             let buf = frame.buffer_mut();
             render_canvas(&app.canvas, &app.viewport, &app.theme, buf);
+            if let Some(msg) = &app.error_banner {
+                draw_error_banner(area, msg, &app.theme, buf);
+            }
             if app.help_open {
                 draw_help_overlay(area, &app.theme, buf);
             }
         })?;
 
-        if let Event::Key(key) = event::read()? {
-            if key.kind == KeyEventKind::Press {
-                let action = dispatch(key, app.help_open);
-                app.apply(action);
+        // Drain any reload events without blocking, then poll for keypress.
+        while reload_rx.try_recv().is_ok() {
+            app.reload();
+        }
+        if event::poll(Duration::from_millis(50))? {
+            if let Event::Key(key) = event::read()? {
+                if key.kind == KeyEventKind::Press {
+                    let action = dispatch(key, app.help_open);
+                    app.apply(action);
+                }
             }
         }
     }
