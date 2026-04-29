@@ -1,0 +1,44 @@
+//! Rendering pipeline: nodes → ratatui widgets onto a frame.
+
+pub mod nodes;
+pub mod theme;
+
+use ratatui::buffer::Buffer;
+use ratatui::layout::Rect;
+
+use crate::canvas::Canvas;
+use crate::layout::{node_bbox_in_cells, Viewport};
+
+use self::nodes::draw_node;
+use self::theme::Theme;
+
+/// Render every visible node in `canvas` onto `buf`. Edges and groups
+/// gain dedicated passes in later tasks; v0.4 here just walks nodes
+/// in source order.
+pub fn render_canvas(canvas: &Canvas, vp: &Viewport, theme: &Theme, buf: &mut Buffer) {
+    let area = buf.area;
+    for node in &canvas.nodes {
+        let Some(rect) = node_bbox_in_cells(node, vp) else {
+            continue;
+        };
+        let clipped = clip_to_area(rect, area);
+        let Some(rect) = clipped else { continue };
+        draw_node(node, rect, theme, buf);
+    }
+}
+
+fn clip_to_area(rect: crate::layout::CellRect, area: Rect) -> Option<Rect> {
+    let x0 = rect.x.max(0);
+    let y0 = rect.y.max(0);
+    let x1 = (rect.x + rect.w as i32).min(area.x as i32 + area.width as i32);
+    let y1 = (rect.y + rect.h as i32).min(area.y as i32 + area.height as i32);
+    if x1 <= x0 || y1 <= y0 {
+        return None;
+    }
+    Some(Rect {
+        x: x0 as u16,
+        y: y0 as u16,
+        width: (x1 - x0) as u16,
+        height: (y1 - y0) as u16,
+    })
+}

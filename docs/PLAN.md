@@ -64,7 +64,7 @@ Construir o CLI `jcv` — viewer de ficheiros `.canvas` (JSON Canvas 1.0) no ter
   - **Files:** `src/layout/{mod.rs,viewport.rs,transform.rs}`, `tests/layout_test.rs`
   - **Scope:** M
 
-- [ ] **Task 4: Render de text node + app loop mínimo**
+- [x] **Task 4: Render de text node + app loop mínimo**
   - **Descrição:** `app.rs` com event loop ratatui (init crossterm raw mode, alt screen, restore on drop). `render/nodes.rs` desenha `TextNode` como `Block` + `Paragraph` (texto plain). Tema básico em `theme.rs` respeitando `NO_COLOR`. `q` sai limpo. Snapshot test: render de `single-text.canvas` para um `Buffer` ratatui, comparar com `insta`.
   - **Acceptance:**
     - [ ] `jcv tests/fixtures/single-text.canvas` mostra a caixa com texto

@@ -60,14 +60,24 @@ fn run(cli: Cli) -> Result<()> {
         anyhow::bail!("file not found: {}", cli.file.display());
     }
     tracing::info!(path = %cli.file.display(), "opening canvas");
-    // Wired up in Task 2+ (parser) and Task 4 (app loop).
-    println!("jcv: would open {}", cli.file.display());
-    Ok(())
+    jcv::app::run(&cli.file)
+}
+
+/// Restore the terminal on panic so a crash never leaves a corrupted TTY.
+fn install_panic_hook() {
+    let prev = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let _ = crossterm::terminal::disable_raw_mode();
+        let _ = crossterm::execute!(std::io::stdout(), crossterm::terminal::LeaveAlternateScreen);
+        tracing::error!(?info, "panic in event loop");
+        prev(info);
+    }));
 }
 
 fn main() -> std::process::ExitCode {
     let cli = Cli::parse();
     let _ = init_tracing();
+    install_panic_hook();
     match run(cli) {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(e) => {
