@@ -38,9 +38,16 @@ While the viewer is open:
 | ------------------------- | ------------------------------- |
 | `h` `j` `k` `l` / arrows  | Pan the viewport                |
 | `+` / `-`                 | Zoom in / out                   |
+| Mouse scroll              | Pan vertically (`Shift` = horizontal) |
+| `Alt` + scroll            | Zoom in / out                   |
 | `?`                       | Toggle the help overlay         |
 | `q` / `Esc`               | Quit (or close the help overlay)|
 | `Ctrl-C`                  | Quit                            |
+
+While `jcv` is open the terminal captures the mouse, which disables the
+default click-and-drag text selection. Hold `Option`/`Alt` while dragging to
+bypass the capture and select text the usual way (works in Warp, iTerm2, and
+most modern terminals).
 
 The viewer is read-only: `jcv` never writes to your `.canvas` file. When the
 file changes on disk it is re-parsed and re-rendered within ~500 ms; if the

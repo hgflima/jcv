@@ -10,6 +10,12 @@ KEYBINDINGS:
   ?                 Toggle help overlay
   q, Esc            Quit (or close the help overlay)
   Ctrl-C            Quit
+
+MOUSE:
+  Scroll            Pan vertically (Shift = horizontal)
+  Alt + scroll      Zoom in/out
+  Trackpad ←/→      Pan horizontally
+  Note: hold Option/Alt while dragging to select text in the terminal.
 ";
 
 #[derive(Parser, Debug)]
