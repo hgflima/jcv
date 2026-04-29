@@ -157,7 +157,7 @@ Construir o CLI `jcv` — viewer de ficheiros `.canvas` (JSON Canvas 1.0) no ter
 
 ### Phase 5: Ship
 
-- [ ] **Task 10: CI**
+- [x] **Task 10: CI**
   - **Descrição:** GitHub Actions: matrix macOS + Linux, jobs `fmt`, `clippy -D warnings`, `test`. Cache de `~/.cargo` e `target/`. Trigger em PRs e push para `main`.
   - **Acceptance:**
     - [ ] CI verde num PR de teste
@@ -167,7 +167,7 @@ Construir o CLI `jcv` — viewer de ficheiros `.canvas` (JSON Canvas 1.0) no ter
   - **Files:** `.github/workflows/ci.yml`
   - **Scope:** S
 
-- [ ] **Task 11: README + release 0.1.0**
+- [x] **Task 11: README + release 0.1.0**
   - **Descrição:** README com: o que é, instalação (`cargo install jcv`), uso (`jcv file.canvas`), keymap, GIF/screencast (gravar com `vhs` ou `asciinema` + ferramenta de conversão). GitHub release `v0.1.0` com binários macOS (x86_64 + arm64) e Linux (x86_64) cross-compiled. Publicar no crates.io.
   - **Acceptance:**
     - [ ] `cargo install jcv` num ambiente limpo funciona
