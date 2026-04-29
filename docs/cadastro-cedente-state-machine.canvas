@@ -15,7 +15,7 @@
 		{"id":"termin0001","type":"text","text":"**TERMINATED**\n\nTerminal: distrato, fraude, inadimplência grave","x":260,"y":40,"width":260,"height":160,"color":"1"},
 		{"id":"docrej0001","type":"text","text":"**DOCS_REJECTED**\n\nFalha estrutural na entrada — exige reenvio","x":-1380,"y":280,"width":260,"height":150,"color":"1"},
 		{"id":"noteattr001","type":"text","text":"**Atributos (não-estados)**\n\nModelar como campos pra evitar explosão da máquina:\n\n- `risk_rating` (A/B/C/D)\n- `credit_limit`, `sublimit_per_sacado`\n- `restrictions[]`\n- `last_review_at`, `next_review_due`\n- checklist de UNDER_REVIEW (KYC, crédito, jurídico) como booleanos paralelos","x":580,"y":-440,"width":360,"height":440,"color":"6"},
-		{"id":"draft0001","type":"text","text":"**DRAFT**\n\nCadastro iniciado, ainda não submetido","x":-1960,"y":-120,"width":240,"height":150,"color":"6"}
+		{"id":"draft0001","type":"text","text":"**MEUOVO**\n\nCadastro iniciado, ainda não submetido","x":-1960,"y":-120,"width":288,"height":180,"color":"6"}
 	],
 	"edges":[
 		{"id":"e01","fromNode":"draft0001","fromSide":"right","toNode":"pendoc0001","toSide":"left","label":"submit"},

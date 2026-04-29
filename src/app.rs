@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use anyhow::{Context, Result};
-use crossterm::event::{self, Event, KeyEventKind};
+use crossterm::event::{self, DisableMouseCapture, EnableMouseCapture, Event, KeyEventKind};
 use crossterm::execute;
 use crossterm::terminal::{
     disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen,
@@ -14,7 +14,7 @@ use ratatui::backend::CrosstermBackend;
 use ratatui::Terminal;
 
 use crate::canvas::{parse, Canvas};
-use crate::input::{dispatch, Action};
+use crate::input::{dispatch, dispatch_mouse, Action};
 use crate::layout::Viewport;
 use crate::render::overlay::{draw_error_banner, draw_help_overlay};
 use crate::render::{render_canvas, theme::Theme};
@@ -31,7 +31,7 @@ impl TerminalGuard {
     pub fn new() -> Result<Self> {
         enable_raw_mode().context("enable raw mode")?;
         let mut stdout = io::stdout();
-        execute!(stdout, EnterAlternateScreen).context("enter alt screen")?;
+        execute!(stdout, EnterAlternateScreen, EnableMouseCapture).context("enter alt screen")?;
         let terminal = Terminal::new(CrosstermBackend::new(stdout)).context("init terminal")?;
         Ok(Self {
             terminal: Some(terminal),
@@ -48,7 +48,7 @@ impl TerminalGuard {
 impl Drop for TerminalGuard {
     fn drop(&mut self) {
         let _ = disable_raw_mode();
-        let _ = execute!(io::stdout(), LeaveAlternateScreen);
+        let _ = execute!(io::stdout(), DisableMouseCapture, LeaveAlternateScreen);
     }
 }
 
@@ -136,16 +136,21 @@ fn event_loop(
             }
         })?;
 
-        // Drain any reload events without blocking, then poll for keypress.
+        // Drain any reload events without blocking, then poll for input.
         while reload_rx.try_recv().is_ok() {
             app.reload();
         }
         if event::poll(Duration::from_millis(50))? {
-            if let Event::Key(key) = event::read()? {
-                if key.kind == KeyEventKind::Press {
+            match event::read()? {
+                Event::Key(key) if key.kind == KeyEventKind::Press => {
                     let action = dispatch(key, app.help_open);
                     app.apply(action);
                 }
+                Event::Mouse(m) => {
+                    let action = dispatch_mouse(m, app.help_open);
+                    app.apply(action);
+                }
+                _ => {}
             }
         }
     }
