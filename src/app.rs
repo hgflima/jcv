@@ -4,7 +4,7 @@ use std::io::{self, Stdout};
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
+use crossterm::event::{self, Event, KeyEventKind};
 use crossterm::execute;
 use crossterm::terminal::{
     disable_raw_mode, enable_raw_mode, EnterAlternateScreen, LeaveAlternateScreen,
@@ -13,7 +13,9 @@ use ratatui::backend::CrosstermBackend;
 use ratatui::Terminal;
 
 use crate::canvas::{parse, Canvas};
+use crate::input::{dispatch, Action};
 use crate::layout::Viewport;
+use crate::render::overlay::draw_help_overlay;
 use crate::render::{render_canvas, theme::Theme};
 
 type Tui = Terminal<CrosstermBackend<Stdout>>;
@@ -53,6 +55,7 @@ pub struct App {
     pub canvas: Canvas,
     pub viewport: Viewport,
     pub theme: Theme,
+    pub help_open: bool,
     pub should_quit: bool,
 }
 
@@ -63,15 +66,19 @@ impl App {
             canvas,
             viewport: Viewport::new(80, 24),
             theme: Theme::from_env(),
+            help_open: false,
             should_quit: false,
         }
     }
 
-    pub fn handle_key(&mut self, code: KeyCode, mods: KeyModifiers) {
-        match (code, mods) {
-            (KeyCode::Char('q'), _) | (KeyCode::Esc, _) => self.should_quit = true,
-            (KeyCode::Char('c'), KeyModifiers::CONTROL) => self.should_quit = true,
-            _ => {}
+    pub fn apply(&mut self, action: Action) {
+        match action {
+            Action::None => {}
+            Action::Quit => self.should_quit = true,
+            Action::Pan { dx, dy } => self.viewport.pan(dx, dy),
+            Action::Zoom { factor } => self.viewport.set_zoom(self.viewport.zoom * factor),
+            Action::ToggleHelp => self.help_open = !self.help_open,
+            Action::CloseHelp => self.help_open = false,
         }
     }
 }
@@ -94,11 +101,15 @@ fn event_loop(app: &mut App, terminal: &mut Tui) -> Result<()> {
             app.viewport.rows = area.height;
             let buf = frame.buffer_mut();
             render_canvas(&app.canvas, &app.viewport, &app.theme, buf);
+            if app.help_open {
+                draw_help_overlay(area, &app.theme, buf);
+            }
         })?;
 
         if let Event::Key(key) = event::read()? {
             if key.kind == KeyEventKind::Press {
-                app.handle_key(key.code, key.modifiers);
+                let action = dispatch(key, app.help_open);
+                app.apply(action);
             }
         }
     }

@@ -83,7 +83,7 @@ Construir o CLI `jcv` — viewer de ficheiros `.canvas` (JSON Canvas 1.0) no ter
 
 ### Phase 3: Interacção e tipos completos
 
-- [ ] **Task 5: Navegação por teclado (hjkl/setas + zoom)**
+- [x] **Task 5: Navegação por teclado (hjkl/setas + zoom)**
   - **Descrição:** `input.rs` com keymap: `h/j/k/l` e setas para mover viewport (step configurável internamente, ~5 cells), `+`/`-` para zoom (steps geométricos, ex.: × ou ÷ 1.25, com clamps min/max), `?` mostra help overlay, `q`/Ctrl-C sai. Re-render em cada input.
   - **Acceptance:**
     - [ ] hjkl move viewport visualmente

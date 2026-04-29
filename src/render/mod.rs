@@ -1,6 +1,7 @@
 //! Rendering pipeline: nodes → ratatui widgets onto a frame.
 
 pub mod nodes;
+pub mod overlay;
 pub mod theme;
 
 use ratatui::buffer::Buffer;

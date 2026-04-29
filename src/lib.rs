@@ -4,5 +4,6 @@
 
 pub mod app;
 pub mod canvas;
+pub mod input;
 pub mod layout;
 pub mod render;

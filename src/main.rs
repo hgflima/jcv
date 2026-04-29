@@ -4,11 +4,12 @@ use anyhow::{Context, Result};
 use clap::Parser;
 
 const KEYMAP_HELP: &str = "\
-KEYBINDINGS (placeholder — wired up in later tasks):
+KEYBINDINGS:
   h/j/k/l, arrows   Pan the viewport
   +/-               Zoom in/out
   ?                 Toggle help overlay
-  q, Ctrl-C         Quit
+  q, Esc            Quit (or close the help overlay)
+  Ctrl-C            Quit
 ";
 
 #[derive(Parser, Debug)]
