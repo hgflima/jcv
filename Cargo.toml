@@ -1,0 +1,28 @@
+[package]
+name = "jcv"
+version = "0.0.1"
+edition = "2021"
+rust-version = "1.75"
+description = "Terminal viewer for JSON Canvas 1.0 files with live reload"
+license = "MIT"
+repository = "https://github.com/hgflima/jcv"
+readme = "README.md"
+keywords = ["canvas", "tui", "obsidian", "viewer", "json-canvas"]
+categories = ["command-line-utilities", "visualization"]
+
+[dependencies]
+anyhow = "1.0"
+clap = { version = "4.5", features = ["derive"] }
+directories = "5.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+insta = "1.40"
+
+[profile.release]
+lto = "thin"
+strip = true
