@@ -8,6 +8,12 @@ pub struct Theme {
     pub border: Color,
     pub text: Color,
     pub group: Color,
+    pub heading: Color,
+    pub code_fg: Color,
+    pub code_bg: Color,
+    pub blockquote: Color,
+    pub link: Color,
+    pub strikethrough: Color,
 }
 
 impl Theme {
@@ -22,6 +28,12 @@ impl Theme {
             border: Color::Gray,
             text: Color::White,
             group: Color::DarkGray,
+            heading: Color::Cyan,
+            code_fg: Color::LightYellow,
+            code_bg: Color::Rgb(40, 40, 40),
+            blockquote: Color::DarkGray,
+            link: Color::Blue,
+            strikethrough: Color::Reset,
         }
     }
 
@@ -72,6 +84,24 @@ mod tests {
     fn no_color_returns_reset() {
         let t = Theme::with_colors(false);
         assert!(matches!(t.map_color(Some("1"), Color::White), Color::Reset));
+    }
+
+    #[test]
+    fn markdown_tokens_have_colors_when_enabled() {
+        let t = Theme::with_colors(true);
+        assert_ne!(t.heading, Color::Reset);
+        assert_ne!(t.code_fg, Color::Reset);
+        assert_ne!(t.code_bg, Color::Reset);
+        assert_ne!(t.blockquote, Color::Reset);
+        assert_ne!(t.link, Color::Reset);
+    }
+
+    #[test]
+    fn no_color_styles_markdown_tokens_as_default() {
+        let t = Theme::with_colors(false);
+        assert_eq!(t.style(t.heading), Style::default());
+        assert_eq!(t.style(t.link), Style::default());
+        assert_eq!(t.style(t.blockquote), Style::default());
     }
 
     #[test]
