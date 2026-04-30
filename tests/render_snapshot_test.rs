@@ -60,14 +60,22 @@ fn markdown_basics_no_color() {
         let cell = &buf[(x, 1)];
         if cell.symbol() == "H" {
             let style = cell.style();
-            assert!(style.add_modifier.contains(ratatui::style::Modifier::BOLD),
-                "H1 cell missing BOLD: {style:?}");
-            assert!(style.add_modifier.contains(ratatui::style::Modifier::UNDERLINED),
-                "H1 cell missing UNDERLINED: {style:?}");
+            assert!(
+                style.add_modifier.contains(ratatui::style::Modifier::BOLD),
+                "H1 cell missing BOLD: {style:?}"
+            );
+            assert!(
+                style
+                    .add_modifier
+                    .contains(ratatui::style::Modifier::UNDERLINED),
+                "H1 cell missing UNDERLINED: {style:?}"
+            );
             // NO_COLOR drops the heading fg. The cell's fg falls back to the
             // buffer default (Color::Reset) — i.e. no specific colour applied.
-            assert!(matches!(style.fg, None | Some(ratatui::style::Color::Reset)),
-                "NO_COLOR should leave default fg, got {style:?}");
+            assert!(
+                matches!(style.fg, None | Some(ratatui::style::Color::Reset)),
+                "NO_COLOR should leave default fg, got {style:?}"
+            );
             found_heading = true;
             break;
         }

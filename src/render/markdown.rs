@@ -63,8 +63,7 @@ fn render_base_line(bl: BaseLine, usable_width: usize, theme: &Theme) -> Vec<Lin
                 out.push(Line::from(merge_adjacent(spans)));
             } else {
                 for line in inner {
-                    let row_w: usize = line.spans.iter()
-                        .map(|s| s.content.chars().count()).sum();
+                    let row_w: usize = line.spans.iter().map(|s| s.content.chars().count()).sum();
                     let mut spans = prefix.clone();
                     spans.extend(line.spans);
                     let pad = content_w.saturating_sub(row_w);
@@ -258,7 +257,11 @@ fn parse(text: &str, theme: &Theme) -> Vec<BaseLine> {
             }
             Event::TaskListMarker(checked) => {
                 let glyph = if theme.colors_enabled {
-                    if checked { "☑ " } else { "☐ " }
+                    if checked {
+                        "☑ "
+                    } else {
+                        "☐ "
+                    }
                 } else if checked {
                     "[x] "
                 } else {
@@ -445,7 +448,11 @@ mod tests {
         use ratatui::style::Modifier;
         let lines = render("**bold**", 80, 10, &theme());
         assert_eq!(lines.len(), 1);
-        let span = lines[0].spans.iter().find(|s| s.content.as_ref() == "bold").unwrap();
+        let span = lines[0]
+            .spans
+            .iter()
+            .find(|s| s.content.as_ref() == "bold")
+            .unwrap();
         assert!(span.style.add_modifier.contains(Modifier::BOLD));
     }
 
@@ -453,7 +460,11 @@ mod tests {
     fn inline_italic_produces_italic_modifier() {
         use ratatui::style::Modifier;
         let lines = render("*italic*", 80, 10, &theme());
-        let span = lines[0].spans.iter().find(|s| s.content.as_ref() == "italic").unwrap();
+        let span = lines[0]
+            .spans
+            .iter()
+            .find(|s| s.content.as_ref() == "italic")
+            .unwrap();
         assert!(span.style.add_modifier.contains(Modifier::ITALIC));
     }
 
@@ -461,7 +472,11 @@ mod tests {
     fn inline_code_uses_theme_colors() {
         let t = Theme::with_colors(true);
         let lines = render("`code`", 80, 10, &t);
-        let span = lines[0].spans.iter().find(|s| s.content.as_ref() == "code").unwrap();
+        let span = lines[0]
+            .spans
+            .iter()
+            .find(|s| s.content.as_ref() == "code")
+            .unwrap();
         assert_eq!(span.style.fg, Some(t.code_fg));
         assert_eq!(span.style.bg, Some(t.code_bg));
     }
@@ -470,7 +485,11 @@ mod tests {
     fn inline_strikethrough_produces_crossed_out_modifier() {
         use ratatui::style::Modifier;
         let lines = render("~~x~~", 80, 10, &theme());
-        let span = lines[0].spans.iter().find(|s| s.content.as_ref() == "x").unwrap();
+        let span = lines[0]
+            .spans
+            .iter()
+            .find(|s| s.content.as_ref() == "x")
+            .unwrap();
         assert!(span.style.add_modifier.contains(Modifier::CROSSED_OUT));
     }
 
@@ -478,8 +497,11 @@ mod tests {
     fn inline_nested_bold_italic_keeps_both_modifiers() {
         use ratatui::style::Modifier;
         let lines = render("**bold *italic***", 80, 10, &theme());
-        let italic = lines.iter().flat_map(|l| &l.spans)
-            .find(|s| s.content.as_ref() == "italic").unwrap();
+        let italic = lines
+            .iter()
+            .flat_map(|l| &l.spans)
+            .find(|s| s.content.as_ref() == "italic")
+            .unwrap();
         assert!(italic.style.add_modifier.contains(Modifier::BOLD));
         assert!(italic.style.add_modifier.contains(Modifier::ITALIC));
     }
@@ -502,8 +524,11 @@ mod tests {
     #[test]
     fn link_emits_label_then_url_in_parens() {
         let lines = render("[label](https://x)", 80, 10, &theme());
-        let texts: Vec<&str> = lines.iter().flat_map(|l| &l.spans)
-            .map(|s| s.content.as_ref()).collect();
+        let texts: Vec<&str> = lines
+            .iter()
+            .flat_map(|l| &l.spans)
+            .map(|s| s.content.as_ref())
+            .collect();
         assert_eq!(texts, vec!["label", " (https://x)"]);
     }
 
@@ -512,8 +537,11 @@ mod tests {
         use ratatui::style::Modifier;
         let t = Theme::with_colors(true);
         let lines = render("[label](https://x)", 80, 10, &t);
-        let label = lines.iter().flat_map(|l| &l.spans)
-            .find(|s| s.content.as_ref() == "label").unwrap();
+        let label = lines
+            .iter()
+            .flat_map(|l| &l.spans)
+            .find(|s| s.content.as_ref() == "label")
+            .unwrap();
         assert_eq!(label.style.fg, Some(t.link));
         assert!(label.style.add_modifier.contains(Modifier::UNDERLINED));
     }
@@ -523,8 +551,11 @@ mod tests {
         use ratatui::style::Modifier;
         let t = Theme::with_colors(false);
         let lines = render("[label](https://x)", 80, 10, &t);
-        let label = lines.iter().flat_map(|l| &l.spans)
-            .find(|s| s.content.as_ref() == "label").unwrap();
+        let label = lines
+            .iter()
+            .flat_map(|l| &l.spans)
+            .find(|s| s.content.as_ref() == "label")
+            .unwrap();
         assert_eq!(label.style.fg, None);
         assert!(label.style.add_modifier.contains(Modifier::UNDERLINED));
     }
@@ -532,8 +563,11 @@ mod tests {
     #[test]
     fn link_url_with_special_chars_not_truncated() {
         let lines = render("[x](https://a.com/?q=1&p=2#frag)", 80, 10, &theme());
-        let url_span = lines.iter().flat_map(|l| &l.spans)
-            .find(|s| s.content.as_ref().starts_with(" (")).unwrap();
+        let url_span = lines
+            .iter()
+            .flat_map(|l| &l.spans)
+            .find(|s| s.content.as_ref().starts_with(" ("))
+            .unwrap();
         assert_eq!(url_span.content.as_ref(), " (https://a.com/?q=1&p=2#frag)");
     }
 
@@ -544,7 +578,10 @@ mod tests {
         assert!(lines.len() >= 2, "expected ≥2 lines, got {}", lines.len());
         for line in &lines {
             let text: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
-            assert!(text.chars().count() <= 3, "line {text:?} exceeds usable width 3");
+            assert!(
+                text.chars().count() <= 3,
+                "line {text:?} exceeds usable width 3"
+            );
         }
     }
 
@@ -553,11 +590,23 @@ mod tests {
         // width=10 → usable=8. "bold text" = 9 chars → wraps at boundary.
         let lines = render("**bold** text", 10, 10, &theme());
         assert_eq!(lines.len(), 2);
-        let texts: Vec<String> = lines.iter()
-            .map(|l| l.spans.iter().map(|s| s.content.as_ref()).collect::<String>())
+        let texts: Vec<String> = lines
+            .iter()
+            .map(|l| {
+                l.spans
+                    .iter()
+                    .map(|s| s.content.as_ref())
+                    .collect::<String>()
+            })
             .collect();
-        assert!(texts.iter().any(|t| t.contains("bold")), "bold preserved: {texts:?}");
-        assert!(texts.iter().any(|t| t.contains("text")), "text preserved: {texts:?}");
+        assert!(
+            texts.iter().any(|t| t.contains("bold")),
+            "bold preserved: {texts:?}"
+        );
+        assert!(
+            texts.iter().any(|t| t.contains("text")),
+            "text preserved: {texts:?}"
+        );
     }
 
     #[test]
@@ -567,9 +616,14 @@ mod tests {
         assert!(lines.len() >= 2);
         for line in &lines {
             for span in &line.spans {
-                if span.content.trim().is_empty() { continue; }
-                assert!(span.style.add_modifier.contains(Modifier::BOLD),
-                    "span {:?} lost BOLD", span.content);
+                if span.content.trim().is_empty() {
+                    continue;
+                }
+                assert!(
+                    span.style.add_modifier.contains(Modifier::BOLD),
+                    "span {:?} lost BOLD",
+                    span.content
+                );
             }
         }
     }
@@ -579,9 +633,17 @@ mod tests {
         // height=4 → usable=2. 5 paragraphs → 5 base lines → truncate to 2 with …
         let lines = render("a\n\nb\n\nc\n\nd\n\ne", 80, 4, &theme());
         assert_eq!(lines.len(), 2);
-        let last: String = lines.last().unwrap().spans.iter()
-            .map(|s| s.content.as_ref()).collect();
-        assert!(last.ends_with('…'), "expected ellipsis suffix, got {last:?}");
+        let last: String = lines
+            .last()
+            .unwrap()
+            .spans
+            .iter()
+            .map(|s| s.content.as_ref())
+            .collect();
+        assert!(
+            last.ends_with('…'),
+            "expected ellipsis suffix, got {last:?}"
+        );
     }
 
     #[test]
@@ -589,8 +651,7 @@ mod tests {
         // Word 10 chars at usable=3 → "ab…"
         let lines = render("abcdefghij", 5, 10, &theme());
         assert!(!lines.is_empty());
-        let first: String = lines[0].spans.iter()
-            .map(|s| s.content.as_ref()).collect();
+        let first: String = lines[0].spans.iter().map(|s| s.content.as_ref()).collect();
         assert!(first.ends_with('…'), "expected ellipsis in {first:?}");
         assert!(first.chars().count() <= 3, "exceeds width: {first:?}");
     }
@@ -600,8 +661,11 @@ mod tests {
         use ratatui::style::Modifier;
         let t = Theme::with_colors(true);
         let lines = render("# H1", 80, 10, &t);
-        let span = lines.iter().flat_map(|l| &l.spans)
-            .find(|s| s.content.contains("H1")).unwrap();
+        let span = lines
+            .iter()
+            .flat_map(|l| &l.spans)
+            .find(|s| s.content.contains("H1"))
+            .unwrap();
         assert!(span.style.add_modifier.contains(Modifier::BOLD));
         assert_eq!(span.style.fg, Some(t.heading));
         assert!(span.style.add_modifier.contains(Modifier::UNDERLINED));
@@ -612,8 +676,11 @@ mod tests {
         use ratatui::style::Modifier;
         let t = Theme::with_colors(true);
         let lines = render("### H3", 80, 10, &t);
-        let span = lines.iter().flat_map(|l| &l.spans)
-            .find(|s| s.content.contains("H3")).unwrap();
+        let span = lines
+            .iter()
+            .flat_map(|l| &l.spans)
+            .find(|s| s.content.contains("H3"))
+            .unwrap();
         assert!(span.style.add_modifier.contains(Modifier::BOLD));
         assert_eq!(span.style.fg, Some(t.heading));
         assert!(!span.style.add_modifier.contains(Modifier::UNDERLINED));
@@ -679,8 +746,11 @@ mod tests {
     fn blockquote_prefix_uses_blockquote_color() {
         let t = Theme::with_colors(true);
         let lines = render("> hi", 80, 10, &t);
-        let prefix = lines[0].spans.iter()
-            .find(|s| s.content.contains('│')).unwrap();
+        let prefix = lines[0]
+            .spans
+            .iter()
+            .find(|s| s.content.contains('│'))
+            .unwrap();
         assert_eq!(prefix.style.fg, Some(t.blockquote));
     }
 
@@ -707,8 +777,11 @@ mod tests {
     fn code_block_applies_code_bg_and_fg() {
         let t = Theme::with_colors(true);
         let lines = render("```\nfn main(){}\n```", 80, 10, &t);
-        let span = lines.iter().flat_map(|l| &l.spans)
-            .find(|s| s.content.contains("fn main")).unwrap();
+        let span = lines
+            .iter()
+            .flat_map(|l| &l.spans)
+            .find(|s| s.content.contains("fn main"))
+            .unwrap();
         assert_eq!(span.style.bg, Some(t.code_bg));
         assert_eq!(span.style.fg, Some(t.code_fg));
     }
@@ -717,19 +790,31 @@ mod tests {
     fn code_block_multi_line_keeps_bg_on_every_line() {
         let t = Theme::with_colors(true);
         let lines = render("```\nline1\nline2\n```", 80, 10, &t);
-        let l1 = lines.iter().find(|l| line_text(l).contains("line1")).unwrap();
-        let l2 = lines.iter().find(|l| line_text(l).contains("line2")).unwrap();
+        let l1 = lines
+            .iter()
+            .find(|l| line_text(l).contains("line1"))
+            .unwrap();
+        let l2 = lines
+            .iter()
+            .find(|l| line_text(l).contains("line2"))
+            .unwrap();
         for line in [l1, l2] {
-            assert!(line.spans.iter().any(|s| s.style.bg == Some(t.code_bg)),
-                "missing code bg on {:?}", line_text(line));
+            assert!(
+                line.spans.iter().any(|s| s.style.bg == Some(t.code_bg)),
+                "missing code bg on {:?}",
+                line_text(line)
+            );
         }
     }
 
     #[test]
     fn code_block_preserves_internal_indentation() {
         let lines = render("```\n    indented\n```", 80, 10, &theme());
-        assert!(lines.iter().any(|l| line_text(l).contains("    indented")),
-            "lost indent: {:?}", lines.iter().map(line_text).collect::<Vec<_>>());
+        assert!(
+            lines.iter().any(|l| line_text(l).contains("    indented")),
+            "lost indent: {:?}",
+            lines.iter().map(line_text).collect::<Vec<_>>()
+        );
     }
 
     #[test]

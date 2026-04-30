@@ -240,7 +240,10 @@ mod tests {
         render_canvas(&canvas, &vp, &theme, &mut buf);
         let cell = &buf[(1, 1)];
         assert_eq!(cell.symbol(), "h");
-        assert!(cell.style().add_modifier.contains(ratatui::style::Modifier::BOLD));
+        assert!(cell
+            .style()
+            .add_modifier
+            .contains(ratatui::style::Modifier::BOLD));
     }
 
     #[test]
