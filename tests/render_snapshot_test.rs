@@ -36,6 +36,12 @@ fn render_fixture(name: &str, w: u16, h: u16, colors: bool) -> (Buffer, String) 
 }
 
 #[test]
+fn plain_text_regression() {
+    let (_, text) = render_fixture("single-text.canvas", 30, 10, true);
+    insta::assert_snapshot!("plain_text", text);
+}
+
+#[test]
 fn markdown_basics() {
     let (_, text) = render_fixture("markdown-basics.canvas", 80, 30, true);
     insta::assert_snapshot!(text);

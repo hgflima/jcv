@@ -1,0 +1,9 @@
+---
+source: tests/render_snapshot_test.rs
+assertion_line: 41
+expression: text
+---
+┌───────────────────────┐     
+│Hello, canvas!         │     
+│                       │     
+└───────────────────────┘

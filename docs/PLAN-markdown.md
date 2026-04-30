@@ -179,7 +179,7 @@ Substituir o render de texto plano dos nós `text` por markdown formatado (Commo
   - **Files:** `tests/render_snapshot_test.rs`, `src/render/snapshots/`
   - **Scope:** XS
 
-- [ ] **Task 13: Regressão de plain-text + perf check**
+- [x] **Task 13: Regressão de plain-text + perf check**
   - **Descrição:** Adicionar test que renderiza `tests/fixtures/single-text.canvas` (texto plano) e verifica byte-equivalence (ou cell-equivalence) com o output v0. Rodar `tests/perf_test.rs` no release mode para confirmar que o markdown path não regrediu o alvo de <100ms para 100 nodes.
   - **Acceptance:**
     - [ ] Plain text fixture continua a render izar com mesmo output
