@@ -169,7 +169,7 @@ Substituir o render de texto plano dos nós `text` por markdown formatado (Commo
   - **Files:** `tests/fixtures/markdown-basics.canvas`, `tests/render_snapshot_test.rs`, `src/render/snapshots/*.snap`
   - **Scope:** S
 
-- [ ] **Task 12: Snapshot dedicado para `NO_COLOR`**
+- [x] **Task 12: Snapshot dedicado para `NO_COLOR`**
   - **Descrição:** Adicionar segundo snapshot test que render iza a mesma fixture com um `Theme::with_colors(false)` e captura o degradê. Nome do snapshot: `markdown_basics_no_color`.
   - **Acceptance:**
     - [ ] Snapshot mostra estrutura preservada (bullets, prefixo `│`, headings) sem cor

@@ -40,3 +40,31 @@ fn markdown_basics() {
     let (_, text) = render_fixture("markdown-basics.canvas", 80, 30, true);
     insta::assert_snapshot!(text);
 }
+
+#[test]
+fn markdown_basics_no_color() {
+    let (buf, text) = render_fixture("markdown-basics.canvas", 80, 30, false);
+    insta::assert_snapshot!("markdown_basics_no_color", text);
+
+    // Locate the H1 line ("Heading 1") and verify the H character has
+    // BOLD + UNDERLINED modifiers despite NO_COLOR. The fixture renders
+    // the heading on row 1 (inside the top border).
+    let mut found_heading = false;
+    for x in 0..buf.area.width {
+        let cell = &buf[(x, 1)];
+        if cell.symbol() == "H" {
+            let style = cell.style();
+            assert!(style.add_modifier.contains(ratatui::style::Modifier::BOLD),
+                "H1 cell missing BOLD: {style:?}");
+            assert!(style.add_modifier.contains(ratatui::style::Modifier::UNDERLINED),
+                "H1 cell missing UNDERLINED: {style:?}");
+            // NO_COLOR drops the heading fg. The cell's fg falls back to the
+            // buffer default (Color::Reset) — i.e. no specific colour applied.
+            assert!(matches!(style.fg, None | Some(ratatui::style::Color::Reset)),
+                "NO_COLOR should leave default fg, got {style:?}");
+            found_heading = true;
+            break;
+        }
+    }
+    assert!(found_heading, "could not locate H1 cell in buffer");
+}
