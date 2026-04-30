@@ -14,23 +14,65 @@ pub fn render(text: &str, width: u16, height: u16, theme: &Theme) -> Vec<Line<'s
     let base_lines = parse(text, theme);
     let wrapped: Vec<Line<'static>> = base_lines
         .into_iter()
-        .flat_map(|l| wrap_line(l, usable_width))
-        .map(|l| Line::from(merge_adjacent(l.spans)))
+        .flat_map(|bl| {
+            let prefix = blockquote_prefix_spans(bl.bq_depth, theme);
+            let prefix_w = bl.bq_depth * 2;
+            let content_w = usable_width.saturating_sub(prefix_w);
+            let content_line = Line::from(bl.spans);
+            let inner = wrap_line(content_line, content_w);
+            let mut out: Vec<Line<'static>> = Vec::with_capacity(inner.len());
+            for line in inner {
+                let mut spans = prefix.clone();
+                spans.extend(line.spans);
+                out.push(Line::from(merge_adjacent(spans)));
+            }
+            out
+        })
         .collect();
     truncate_vertical(wrapped, usable_height)
 }
 
-fn parse(text: &str, theme: &Theme) -> Vec<Line<'static>> {
+#[derive(Debug)]
+struct BaseLine {
+    spans: Vec<Span<'static>>,
+    bq_depth: usize,
+}
+
+fn blockquote_prefix_spans(depth: usize, theme: &Theme) -> Vec<Span<'static>> {
+    if depth == 0 {
+        return Vec::new();
+    }
+    let style = if theme.colors_enabled {
+        Style::default().fg(theme.blockquote)
+    } else {
+        Style::default()
+    };
+    (0..depth).map(|_| Span::styled("│ ", style)).collect()
+}
+
+fn parse(text: &str, theme: &Theme) -> Vec<BaseLine> {
     let mut opts = Options::empty();
     opts.insert(Options::ENABLE_STRIKETHROUGH);
     opts.insert(Options::ENABLE_TASKLISTS);
     let parser = Parser::new_ext(text, opts);
 
-    let mut lines: Vec<Line<'static>> = Vec::new();
+    let mut lines: Vec<BaseLine> = Vec::new();
     let mut current: Vec<Span<'static>> = Vec::new();
     let mut style_stack: Vec<Style> = Vec::new();
     let mut url_stack: Vec<String> = Vec::new();
     let mut list_stack: Vec<Option<u64>> = Vec::new();
+    let mut bq_depth: usize = 0;
+
+    let push_line = |lines: &mut Vec<BaseLine>,
+                     current: &mut Vec<Span<'static>>,
+                     bq_depth: usize| {
+        if !current.is_empty() {
+            lines.push(BaseLine {
+                spans: std::mem::take(current),
+                bq_depth,
+            });
+        }
+    };
 
     for event in parser {
         match event {
@@ -46,9 +88,15 @@ fn parse(text: &str, theme: &Theme) -> Vec<Line<'static>> {
             }
             Event::End(TagEnd::Heading(_)) => {
                 style_stack.pop();
-                if !current.is_empty() {
-                    lines.push(Line::from(std::mem::take(&mut current)));
-                }
+                push_line(&mut lines, &mut current, bq_depth);
+            }
+            Event::Start(Tag::BlockQuote(_)) => {
+                push_line(&mut lines, &mut current, bq_depth);
+                bq_depth += 1;
+            }
+            Event::End(TagEnd::BlockQuote(_)) => {
+                push_line(&mut lines, &mut current, bq_depth);
+                bq_depth = bq_depth.saturating_sub(1);
             }
             Event::Start(Tag::Strong) => {
                 style_stack.push(Style::default().add_modifier(Modifier::BOLD));
@@ -87,14 +135,10 @@ fn parse(text: &str, theme: &Theme) -> Vec<Line<'static>> {
                 current.push(Span::styled(s.into_string(), style));
             }
             Event::End(TagEnd::Paragraph) => {
-                if !current.is_empty() {
-                    lines.push(Line::from(std::mem::take(&mut current)));
-                }
+                push_line(&mut lines, &mut current, bq_depth);
             }
             Event::Start(Tag::List(start)) => {
-                if !current.is_empty() {
-                    lines.push(Line::from(std::mem::take(&mut current)));
-                }
+                push_line(&mut lines, &mut current, bq_depth);
                 list_stack.push(start);
             }
             Event::End(TagEnd::List(_)) => {
@@ -117,9 +161,7 @@ fn parse(text: &str, theme: &Theme) -> Vec<Line<'static>> {
                 current.push(Span::raw(prefix));
             }
             Event::End(TagEnd::Item) => {
-                if !current.is_empty() {
-                    lines.push(Line::from(std::mem::take(&mut current)));
-                }
+                push_line(&mut lines, &mut current, bq_depth);
             }
             Event::TaskListMarker(checked) => {
                 let glyph = if theme.colors_enabled {
@@ -144,9 +186,7 @@ fn parse(text: &str, theme: &Theme) -> Vec<Line<'static>> {
             _ => {}
         }
     }
-    if !current.is_empty() {
-        lines.push(Line::from(current));
-    }
+    push_line(&mut lines, &mut current, bq_depth);
     lines
 }
 
@@ -533,6 +573,41 @@ mod tests {
         let lines = render("- a\n  - b", 80, 10, &theme());
         let texts: Vec<String> = lines.iter().map(line_text).collect();
         assert_eq!(texts, vec!["- a", "  - b"]);
+    }
+
+    #[test]
+    fn blockquote_prepends_pipe_prefix() {
+        let lines = render("> hello", 80, 10, &theme());
+        let texts: Vec<String> = lines.iter().map(line_text).collect();
+        assert_eq!(texts, vec!["│ hello"]);
+    }
+
+    #[test]
+    fn blockquote_prefix_uses_blockquote_color() {
+        let t = Theme::with_colors(true);
+        let lines = render("> hi", 80, 10, &t);
+        let prefix = lines[0].spans.iter()
+            .find(|s| s.content.contains('│')).unwrap();
+        assert_eq!(prefix.style.fg, Some(t.blockquote));
+    }
+
+    #[test]
+    fn blockquote_nested_prepends_per_level() {
+        let lines = render("> > nested", 80, 10, &theme());
+        let texts: Vec<String> = lines.iter().map(line_text).collect();
+        assert_eq!(texts, vec!["│ │ nested"]);
+    }
+
+    #[test]
+    fn blockquote_prefix_repeats_after_wrap() {
+        // width=10 → usable=8; content "│ " (2) + content area=6.
+        // "aaaa bbbb" (9 chars) wraps; each wrapped line must keep "│ ".
+        let lines = render("> aaaa bbbb", 10, 10, &theme());
+        assert!(lines.len() >= 2, "expected wrap, got {} lines", lines.len());
+        for line in &lines {
+            let text: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
+            assert!(text.starts_with("│ "), "missing prefix in {text:?}");
+        }
     }
 
     #[test]

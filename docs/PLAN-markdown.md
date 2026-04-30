@@ -130,7 +130,7 @@ Substituir o render de texto plano dos nós `text` por markdown formatado (Commo
   - **Files:** `src/render/markdown.rs`
   - **Scope:** M
 
-- [ ] **Task 9: Blockquote**
+- [x] **Task 9: Blockquote**
   - **Descrição:** `Start(BlockQuote)` activa flag; cada Line emitida dentro recebe prefixo `"│ "` em `theme.blockquote` color. Aninhamento empurra prefixos extra.
   - **Acceptance:**
     - [ ] `> hello` → Line `"│ hello"` com prefixo em blockquote color
