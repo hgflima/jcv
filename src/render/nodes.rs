@@ -6,6 +6,7 @@ use ratatui::widgets::{Block, Borders, Paragraph, Widget, Wrap};
 
 use crate::canvas::Node;
 
+use super::markdown;
 use super::theme::Theme;
 
 pub fn draw_node(node: &Node, area: Rect, theme: &Theme, buf: &mut Buffer) {
@@ -22,9 +23,9 @@ fn draw_text(n: &crate::canvas::TextNode, area: Rect, theme: &Theme, buf: &mut B
     let block = Block::default()
         .borders(Borders::ALL)
         .border_style(theme.style(border_color));
-    Paragraph::new(n.text.as_str())
+    let lines = markdown::render(&n.text, area.width, area.height, theme);
+    Paragraph::new(lines)
         .style(theme.style(theme.text))
-        .wrap(Wrap { trim: false })
         .block(block)
         .render(area, buf);
 }
@@ -216,6 +217,30 @@ mod tests {
             dashes > 5,
             "expected group's top border to remain visible: {first_line:?}"
         );
+    }
+
+    #[test]
+    fn renders_text_node_with_inline_bold() {
+        let theme = Theme::with_colors(true);
+        let canvas = Canvas {
+            nodes: vec![Node::Text(TextNode {
+                id: "n1".into(),
+                x: 0,
+                y: 0,
+                width: 80,
+                height: 48,
+                text: "**hi**".into(),
+                color: None,
+            })],
+            edges: vec![],
+        };
+        let area = Rect::new(0, 0, 20, 8);
+        let mut buf = Buffer::empty(area);
+        let vp = Viewport::new(20, 8);
+        render_canvas(&canvas, &vp, &theme, &mut buf);
+        let cell = &buf[(1, 1)];
+        assert_eq!(cell.symbol(), "h");
+        assert!(cell.style().add_modifier.contains(ratatui::style::Modifier::BOLD));
     }
 
     #[test]

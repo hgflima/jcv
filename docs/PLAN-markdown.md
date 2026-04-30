@@ -89,7 +89,7 @@ Substituir o render de texto plano dos nós `text` por markdown formatado (Commo
   - **Files:** `src/render/markdown.rs`
   - **Scope:** M
 
-- [ ] **Task 6: Wire-up em `nodes.rs::draw_text`**
+- [x] **Task 6: Wire-up em `nodes.rs::draw_text`**
   - **Descrição:** Substituir `Paragraph::new(n.text.as_str()).wrap(...)` por `Paragraph::new(markdown::render(...))` passando `area.width`, `area.height`, `theme`. Manter o block/borders existentes. Remover `Wrap { trim: false }` (wrap é nosso agora).
   - **Acceptance:**
     - [ ] `cargo run -- tests/fixtures/single-text.canvas` continua a mostrar o texto (regressão zero)
