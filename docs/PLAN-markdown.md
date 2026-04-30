@@ -50,7 +50,7 @@ Substituir o render de texto plano dos nós `text` por markdown formatado (Commo
 
 ### Phase 2: Inline rendering (vertical slice 1)
 
-- [ ] **Task 3: Inline styles — bold, italic, code, strikethrough**
+- [x] **Task 3: Inline styles — bold, italic, code, strikethrough**
   - **Descrição:** Em `markdown::render`, tratar eventos `Start(Strong/Emphasis/Strikethrough)` e `Code(_)` empilhando `Style` numa stack durante o walk. Emitir `Span` estilado por cada `Event::Text`. Activar `Options::ENABLE_STRIKETHROUGH`. Inline code aplica `theme.code_fg` + `bg(theme.code_bg)`.
   - **Acceptance:**
     - [ ] `**bold**` produz `Span` com `Modifier::BOLD`
