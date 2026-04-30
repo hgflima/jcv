@@ -141,7 +141,7 @@ Substituir o render de texto plano dos nós `text` por markdown formatado (Commo
   - **Files:** `src/render/markdown.rs`
   - **Scope:** S
 
-- [ ] **Task 10: Code block + horizontal rule**
+- [x] **Task 10: Code block + horizontal rule**
   - **Descrição:** `Start(CodeBlock(_))`: cada Line interna recebe `bg=theme.code_bg` em toda a largura útil + `fg=theme.code_fg`, sem highlighting. `Event::Rule` → Line preenchida com `─` na largura útil (em `theme.border`).
   - **Acceptance:**
     - [ ] ` ```\nfn main(){}\n``` ` → Line com bg distinto, conteúdo preservado, indent interna preservada

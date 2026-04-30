@@ -14,12 +14,70 @@ pub fn render(text: &str, width: u16, height: u16, theme: &Theme) -> Vec<Line<'s
     let base_lines = parse(text, theme);
     let wrapped: Vec<Line<'static>> = base_lines
         .into_iter()
-        .flat_map(|bl| {
-            let prefix = blockquote_prefix_spans(bl.bq_depth, theme);
-            let prefix_w = bl.bq_depth * 2;
-            let content_w = usable_width.saturating_sub(prefix_w);
-            let content_line = Line::from(bl.spans);
-            let inner = wrap_line(content_line, content_w);
+        .flat_map(|bl| render_base_line(bl, usable_width, theme))
+        .collect();
+    truncate_vertical(wrapped, usable_height)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LineKind {
+    Plain,
+    Code,
+    Rule,
+}
+
+#[derive(Debug)]
+struct BaseLine {
+    spans: Vec<Span<'static>>,
+    bq_depth: usize,
+    kind: LineKind,
+}
+
+fn render_base_line(bl: BaseLine, usable_width: usize, theme: &Theme) -> Vec<Line<'static>> {
+    let prefix = blockquote_prefix_spans(bl.bq_depth, theme);
+    let prefix_w = bl.bq_depth * 2;
+    let content_w = usable_width.saturating_sub(prefix_w);
+
+    match bl.kind {
+        LineKind::Rule => {
+            let style = if theme.colors_enabled {
+                Style::default().fg(theme.border)
+            } else {
+                Style::default()
+            };
+            let mut spans = prefix;
+            spans.push(Span::styled("─".repeat(content_w), style));
+            vec![Line::from(merge_adjacent(spans))]
+        }
+        LineKind::Code => {
+            let bg_style = if theme.colors_enabled {
+                Style::default().fg(theme.code_fg).bg(theme.code_bg)
+            } else {
+                Style::default()
+            };
+            let inner = wrap_line(Line::from(bl.spans), content_w);
+            let mut out: Vec<Line<'static>> = Vec::with_capacity(inner.len().max(1));
+            if inner.is_empty() {
+                let mut spans = prefix.clone();
+                spans.push(Span::styled(" ".repeat(content_w), bg_style));
+                out.push(Line::from(merge_adjacent(spans)));
+            } else {
+                for line in inner {
+                    let row_w: usize = line.spans.iter()
+                        .map(|s| s.content.chars().count()).sum();
+                    let mut spans = prefix.clone();
+                    spans.extend(line.spans);
+                    let pad = content_w.saturating_sub(row_w);
+                    if pad > 0 {
+                        spans.push(Span::styled(" ".repeat(pad), bg_style));
+                    }
+                    out.push(Line::from(merge_adjacent(spans)));
+                }
+            }
+            out
+        }
+        LineKind::Plain => {
+            let inner = wrap_line(Line::from(bl.spans), content_w);
             let mut out: Vec<Line<'static>> = Vec::with_capacity(inner.len());
             for line in inner {
                 let mut spans = prefix.clone();
@@ -27,15 +85,8 @@ pub fn render(text: &str, width: u16, height: u16, theme: &Theme) -> Vec<Line<'s
                 out.push(Line::from(merge_adjacent(spans)));
             }
             out
-        })
-        .collect();
-    truncate_vertical(wrapped, usable_height)
-}
-
-#[derive(Debug)]
-struct BaseLine {
-    spans: Vec<Span<'static>>,
-    bq_depth: usize,
+        }
+    }
 }
 
 fn blockquote_prefix_spans(depth: usize, theme: &Theme) -> Vec<Span<'static>> {
@@ -62,14 +113,17 @@ fn parse(text: &str, theme: &Theme) -> Vec<BaseLine> {
     let mut url_stack: Vec<String> = Vec::new();
     let mut list_stack: Vec<Option<u64>> = Vec::new();
     let mut bq_depth: usize = 0;
+    let mut in_code_block = false;
 
     let push_line = |lines: &mut Vec<BaseLine>,
                      current: &mut Vec<Span<'static>>,
-                     bq_depth: usize| {
+                     bq_depth: usize,
+                     kind: LineKind| {
         if !current.is_empty() {
             lines.push(BaseLine {
                 spans: std::mem::take(current),
                 bq_depth,
+                kind,
             });
         }
     };
@@ -88,14 +142,14 @@ fn parse(text: &str, theme: &Theme) -> Vec<BaseLine> {
             }
             Event::End(TagEnd::Heading(_)) => {
                 style_stack.pop();
-                push_line(&mut lines, &mut current, bq_depth);
+                push_line(&mut lines, &mut current, bq_depth, LineKind::Plain);
             }
             Event::Start(Tag::BlockQuote(_)) => {
-                push_line(&mut lines, &mut current, bq_depth);
+                push_line(&mut lines, &mut current, bq_depth, LineKind::Plain);
                 bq_depth += 1;
             }
             Event::End(TagEnd::BlockQuote(_)) => {
-                push_line(&mut lines, &mut current, bq_depth);
+                push_line(&mut lines, &mut current, bq_depth, LineKind::Plain);
                 bq_depth = bq_depth.saturating_sub(1);
             }
             Event::Start(Tag::Strong) => {
@@ -125,7 +179,46 @@ fn parse(text: &str, theme: &Theme) -> Vec<BaseLine> {
                 style_stack.pop();
             }
             Event::Text(s) => {
-                current.push(Span::styled(s.into_string(), merged_style(&style_stack)));
+                if in_code_block {
+                    let style = if theme.colors_enabled {
+                        Style::default().fg(theme.code_fg).bg(theme.code_bg)
+                    } else {
+                        Style::default()
+                    };
+                    let raw = s.into_string();
+                    let mut iter = raw.split('\n').peekable();
+                    while let Some(chunk) = iter.next() {
+                        if !chunk.is_empty() {
+                            current.push(Span::styled(chunk.to_string(), style));
+                        }
+                        if iter.peek().is_some() {
+                            // newline boundary: flush this code line
+                            if current.is_empty() {
+                                // empty code line: still emit a placeholder
+                                current.push(Span::styled(String::new(), style));
+                            }
+                            push_line(&mut lines, &mut current, bq_depth, LineKind::Code);
+                        }
+                    }
+                } else {
+                    current.push(Span::styled(s.into_string(), merged_style(&style_stack)));
+                }
+            }
+            Event::Start(Tag::CodeBlock(_)) => {
+                push_line(&mut lines, &mut current, bq_depth, LineKind::Plain);
+                in_code_block = true;
+            }
+            Event::End(TagEnd::CodeBlock) => {
+                push_line(&mut lines, &mut current, bq_depth, LineKind::Code);
+                in_code_block = false;
+            }
+            Event::Rule => {
+                push_line(&mut lines, &mut current, bq_depth, LineKind::Plain);
+                lines.push(BaseLine {
+                    spans: Vec::new(),
+                    bq_depth,
+                    kind: LineKind::Rule,
+                });
             }
             Event::Code(s) => {
                 let mut style = merged_style(&style_stack);
@@ -135,10 +228,10 @@ fn parse(text: &str, theme: &Theme) -> Vec<BaseLine> {
                 current.push(Span::styled(s.into_string(), style));
             }
             Event::End(TagEnd::Paragraph) => {
-                push_line(&mut lines, &mut current, bq_depth);
+                push_line(&mut lines, &mut current, bq_depth, LineKind::Plain);
             }
             Event::Start(Tag::List(start)) => {
-                push_line(&mut lines, &mut current, bq_depth);
+                push_line(&mut lines, &mut current, bq_depth, LineKind::Plain);
                 list_stack.push(start);
             }
             Event::End(TagEnd::List(_)) => {
@@ -161,7 +254,7 @@ fn parse(text: &str, theme: &Theme) -> Vec<BaseLine> {
                 current.push(Span::raw(prefix));
             }
             Event::End(TagEnd::Item) => {
-                push_line(&mut lines, &mut current, bq_depth);
+                push_line(&mut lines, &mut current, bq_depth, LineKind::Plain);
             }
             Event::TaskListMarker(checked) => {
                 let glyph = if theme.colors_enabled {
@@ -186,7 +279,7 @@ fn parse(text: &str, theme: &Theme) -> Vec<BaseLine> {
             _ => {}
         }
     }
-    push_line(&mut lines, &mut current, bq_depth);
+    push_line(&mut lines, &mut current, bq_depth, LineKind::Plain);
     lines
 }
 
@@ -608,6 +701,44 @@ mod tests {
             let text: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
             assert!(text.starts_with("│ "), "missing prefix in {text:?}");
         }
+    }
+
+    #[test]
+    fn code_block_applies_code_bg_and_fg() {
+        let t = Theme::with_colors(true);
+        let lines = render("```\nfn main(){}\n```", 80, 10, &t);
+        let span = lines.iter().flat_map(|l| &l.spans)
+            .find(|s| s.content.contains("fn main")).unwrap();
+        assert_eq!(span.style.bg, Some(t.code_bg));
+        assert_eq!(span.style.fg, Some(t.code_fg));
+    }
+
+    #[test]
+    fn code_block_multi_line_keeps_bg_on_every_line() {
+        let t = Theme::with_colors(true);
+        let lines = render("```\nline1\nline2\n```", 80, 10, &t);
+        let l1 = lines.iter().find(|l| line_text(l).contains("line1")).unwrap();
+        let l2 = lines.iter().find(|l| line_text(l).contains("line2")).unwrap();
+        for line in [l1, l2] {
+            assert!(line.spans.iter().any(|s| s.style.bg == Some(t.code_bg)),
+                "missing code bg on {:?}", line_text(line));
+        }
+    }
+
+    #[test]
+    fn code_block_preserves_internal_indentation() {
+        let lines = render("```\n    indented\n```", 80, 10, &theme());
+        assert!(lines.iter().any(|l| line_text(l).contains("    indented")),
+            "lost indent: {:?}", lines.iter().map(line_text).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn rule_emits_horizontal_line_filling_usable_width() {
+        // width=10 → usable=8.
+        let lines = render("---", 10, 10, &theme());
+        let rule = lines.iter().find(|l| line_text(l).contains('─')).unwrap();
+        let text = line_text(rule);
+        assert_eq!(text.chars().filter(|c| *c == '─').count(), 8);
     }
 
     #[test]
