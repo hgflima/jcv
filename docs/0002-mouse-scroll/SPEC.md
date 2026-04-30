@@ -1,10 +1,15 @@
 # Spec: Mouse scroll para pan e zoom
 
-> **Status:** Draft (aguarda revisão)
+> **Status:** Implementado, com amendment 2026-04-29
 > **Author:** Henrique Lima (assistido por Claude)
 > **Date:** 2026-04-29
 > **Parent spec:** [`SPEC.md`](./SPEC.md) — esta feature reabre a Open Question §11 ("Mouse support") e resolve-a para `pan` + `zoom` via scroll.
 > **Scope:** v0.x (incremental, não bloqueia release)
+>
+> **⚠️ Amendment:** [`SPEC-mouse-scroll-amendment.md`](./SPEC-mouse-scroll-amendment.md)
+> substitui §3 e §2.6 — `Shift+scroll` foi trocado por `Ctrl+scroll` para pan
+> horizontal, porque iTerm2 e Alacritty engolem `Shift+wheel` em hardware.
+> Warp não propaga modificadores de mouse (limitação documentada).
 
 ---
 

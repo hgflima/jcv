@@ -12,10 +12,11 @@ KEYBINDINGS:
   Ctrl-C            Quit
 
 MOUSE:
-  Scroll            Pan vertically (Shift = horizontal)
+  Scroll            Pan vertically (Ctrl = horizontal)
   Alt + scroll      Zoom in/out
   Trackpad ←/→      Pan horizontally
   Note: hold Option/Alt while dragging to select text in the terminal.
+  Note: in Warp, terminal swallows mouse modifiers — use keyboard for zoom/horizontal.
 ";
 
 #[derive(Parser, Debug)]

@@ -79,15 +79,17 @@ pub fn dispatch(key: KeyEvent, help_open: bool) -> Action {
 /// Map a mouse event to an [`Action`]. Same purity contract as [`dispatch`]:
 /// no I/O, no state — just a switch fully unit-testable.
 ///
-/// `Alt + scroll` zooms; `Shift + scroll` pans horizontally; plain scroll pans
+/// `Alt + scroll` zooms; `Ctrl + scroll` pans horizontally; plain scroll pans
 /// vertically. Native horizontal scroll (trackpad) pans horizontally without
-/// modifiers. See `docs/SPEC-mouse-scroll.md` for the full mapping.
+/// modifiers. `Ctrl` is used instead of `Shift` because iTerm2 and Alacritty
+/// hard-code `Shift+wheel` for scrollback / selection extension and don't
+/// deliver it to the app. See `docs/SPEC-mouse-scroll-amendment.md`.
 pub fn dispatch_mouse(event: MouseEvent, help_open: bool) -> Action {
     if help_open {
         return Action::None;
     }
     let alt = event.modifiers.contains(KeyModifiers::ALT);
-    let shift = event.modifiers.contains(KeyModifiers::SHIFT);
+    let ctrl = event.modifiers.contains(KeyModifiers::CONTROL);
     match event.kind {
         MouseEventKind::ScrollUp if alt => Action::Zoom {
             factor: MOUSE_ZOOM_FACTOR,
@@ -95,11 +97,11 @@ pub fn dispatch_mouse(event: MouseEvent, help_open: bool) -> Action {
         MouseEventKind::ScrollDown if alt => Action::Zoom {
             factor: 1.0 / MOUSE_ZOOM_FACTOR,
         },
-        MouseEventKind::ScrollUp if shift => Action::Pan {
+        MouseEventKind::ScrollUp if ctrl => Action::Pan {
             dx: -MOUSE_PAN_STEP,
             dy: 0,
         },
-        MouseEventKind::ScrollDown if shift => Action::Pan {
+        MouseEventKind::ScrollDown if ctrl => Action::Pan {
             dx: MOUSE_PAN_STEP,
             dy: 0,
         },
@@ -279,9 +281,9 @@ mod tests {
     }
 
     #[test]
-    fn shift_scroll_up_pans_left() {
+    fn ctrl_scroll_up_pans_left() {
         assert_eq!(
-            dispatch_mouse(m(MouseEventKind::ScrollUp, KeyModifiers::SHIFT), false),
+            dispatch_mouse(m(MouseEventKind::ScrollUp, KeyModifiers::CONTROL), false),
             Action::Pan {
                 dx: -MOUSE_PAN_STEP,
                 dy: 0
@@ -290,12 +292,25 @@ mod tests {
     }
 
     #[test]
-    fn shift_scroll_down_pans_right() {
+    fn ctrl_scroll_down_pans_right() {
         assert_eq!(
-            dispatch_mouse(m(MouseEventKind::ScrollDown, KeyModifiers::SHIFT), false),
+            dispatch_mouse(m(MouseEventKind::ScrollDown, KeyModifiers::CONTROL), false),
             Action::Pan {
                 dx: MOUSE_PAN_STEP,
                 dy: 0
+            }
+        );
+    }
+
+    #[test]
+    fn shift_scroll_is_ignored_falls_through_to_vertical_pan() {
+        // Shift is not mapped (terminals like iTerm2 swallow it). It must not
+        // accidentally trigger horizontal pan; plain vertical pan still applies.
+        assert_eq!(
+            dispatch_mouse(m(MouseEventKind::ScrollUp, KeyModifiers::SHIFT), false),
+            Action::Pan {
+                dx: 0,
+                dy: -MOUSE_PAN_STEP
             }
         );
     }
@@ -319,12 +334,12 @@ mod tests {
     }
 
     #[test]
-    fn alt_takes_precedence_over_shift() {
+    fn alt_takes_precedence_over_ctrl() {
         // Both modifiers: zoom wins (Alt is the explicit zoom modifier).
         match dispatch_mouse(
             m(
                 MouseEventKind::ScrollUp,
-                KeyModifiers::ALT | KeyModifiers::SHIFT,
+                KeyModifiers::ALT | KeyModifiers::CONTROL,
             ),
             false,
         ) {
@@ -350,7 +365,7 @@ mod tests {
                 Action::None
             );
             assert_eq!(
-                dispatch_mouse(m(kind, KeyModifiers::SHIFT), true),
+                dispatch_mouse(m(kind, KeyModifiers::CONTROL), true),
                 Action::None
             );
         }
