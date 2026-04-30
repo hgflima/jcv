@@ -38,7 +38,7 @@ While the viewer is open:
 | ------------------------- | ------------------------------- |
 | `h` `j` `k` `l` / arrows  | Pan the viewport                |
 | `+` / `-`                 | Zoom in / out                   |
-| Mouse scroll              | Pan vertically (`Shift` = horizontal) |
+| Mouse scroll              | Pan vertically (`Ctrl` = horizontal) |
 | `Alt` + scroll            | Zoom in / out                   |
 | `?`                       | Toggle the help overlay         |
 | `q` / `Esc`               | Quit (or close the help overlay)|
@@ -49,6 +49,13 @@ default click-and-drag text selection. Hold `Option`/`Alt` while dragging to
 bypass the capture and select text the usual way (works in Warp, iTerm2, and
 most modern terminals).
 
+> **Warp users:** Warp does not propagate keyboard modifiers (`Ctrl`, `Alt`,
+> `Shift`) on mouse-wheel events ([warp#1114](https://github.com/warpdotdev/Warp/issues/1114)).
+> Plain scroll for vertical pan still works, but `Ctrl+scroll` (horizontal
+> pan) and `Alt+scroll` (zoom) won't reach the app — use the keyboard
+> shortcuts (`h`/`l`, `+`/`-`) instead, or switch to iTerm2/Ghostty/WezTerm
+> for full mouse support.
+
 The viewer is read-only: `jcv` never writes to your `.canvas` file. When the
 file changes on disk it is re-parsed and re-rendered within ~500 ms; if the
 new contents are invalid you see an error banner and keep the previous view
@@ -58,7 +65,14 @@ instead of crashing.
 
 All four JSON Canvas 1.0 node kinds render:
 
-- **text** — markdown body shown as plain text inside a bordered box
+- **text** — markdown body rendered inside a bordered box. Supported:
+  ATX headings (H1/H2 underlined), bold, italic, inline code, strikethrough,
+  links (rendered as `label (url)`), bulleted/ordered/task/nested lists,
+  blockquotes (per-level `│` prefix), fenced code blocks, and horizontal
+  rules. Tables, raw HTML, embedded images and syntax highlighting are
+  intentionally out of scope. With `NO_COLOR` set, structural styling
+  (BOLD, ITALIC, UNDERLINED, CROSSED_OUT) survives but colours are dropped
+  and task markers fall back to ASCII `[x]` / `[ ]`.
 - **file** — path with a file icon (or `[F]` when `NO_COLOR` is set)
 - **link** — URL with an OSC 8 hyperlink where the terminal supports it
 - **group** — dashed border drawn behind its children

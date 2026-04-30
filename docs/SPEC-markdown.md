@@ -1,6 +1,6 @@
 # Spec: Renderização de Markdown em nós `text`
 
-> **Status:** Proposto
+> **Status:** Implementado
 > **Author:** Henrique Lima (assistido por Claude)
 > **Date:** 2026-04-29
 > **Parent spec:** [`SPEC.md`](./SPEC.md) — esta feature faz upgrade do nó `text` que hoje é exibido como texto plano para renderização markdown formatada.

@@ -190,7 +190,7 @@ Substituir o render de texto plano dos nós `text` por markdown formatado (Commo
   - **Files:** `tests/render_snapshot_test.rs` (ou `tests/parse_test.rs`)
   - **Scope:** XS
 
-- [ ] **Task 14: Atualizar README "Supported nodes"**
+- [x] **Task 14: Atualizar README "Supported nodes"**
   - **Descrição:** Atualizar a secção do README que descreve o nó `text` para mencionar markdown rendering com a lista de features suportadas e as não-objetivos (sem tabelas/imagens/HTML/syntax highlight). Atualizar `docs/SPEC-markdown.md` Status para "Implementado".
   - **Acceptance:**
     - [ ] README descreve o que markdown render iza
