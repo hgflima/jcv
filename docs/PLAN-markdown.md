@@ -76,7 +76,7 @@ Substituir o render de texto plano dos nós `text` por markdown formatado (Commo
   - **Files:** `src/render/markdown.rs`
   - **Scope:** S
 
-- [ ] **Task 5: Wrap por palavra + truncate vertical**
+- [x] **Task 5: Wrap por palavra + truncate vertical**
   - **Descrição:** Após gerar todas as `Line`s, aplicar word-wrap à largura útil (`width-2`). Cada `Line` que excede é partida em múltiplas, preservando os `Span`s/estilos (segmentar pelo conteúdo dos spans, não por bytes do output). Se `lines.len() > height-2`, truncar e substituir o último char visível da última linha por `…`.
   - **Acceptance:**
     - [ ] `render("a b c d e", width=5, height=10, ...)` produz ≥2 linhas (5 cells úteis = 3 cols)
