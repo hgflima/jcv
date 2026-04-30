@@ -23,12 +23,14 @@ pub fn render(text: &str, width: u16, height: u16, theme: &Theme) -> Vec<Line<'s
 fn parse(text: &str, theme: &Theme) -> Vec<Line<'static>> {
     let mut opts = Options::empty();
     opts.insert(Options::ENABLE_STRIKETHROUGH);
+    opts.insert(Options::ENABLE_TASKLISTS);
     let parser = Parser::new_ext(text, opts);
 
     let mut lines: Vec<Line<'static>> = Vec::new();
     let mut current: Vec<Span<'static>> = Vec::new();
     let mut style_stack: Vec<Style> = Vec::new();
     let mut url_stack: Vec<String> = Vec::new();
+    let mut list_stack: Vec<Option<u64>> = Vec::new();
 
     for event in parser {
         match event {
@@ -89,6 +91,56 @@ fn parse(text: &str, theme: &Theme) -> Vec<Line<'static>> {
                     lines.push(Line::from(std::mem::take(&mut current)));
                 }
             }
+            Event::Start(Tag::List(start)) => {
+                if !current.is_empty() {
+                    lines.push(Line::from(std::mem::take(&mut current)));
+                }
+                list_stack.push(start);
+            }
+            Event::End(TagEnd::List(_)) => {
+                list_stack.pop();
+            }
+            Event::Start(Tag::Item) => {
+                let depth = list_stack.len();
+                let indent = "  ".repeat(depth.saturating_sub(1));
+                let prefix = if let Some(top) = list_stack.last_mut() {
+                    if let Some(n) = top.as_mut() {
+                        let p = format!("{indent}{n}. ");
+                        *n += 1;
+                        p
+                    } else {
+                        format!("{indent}- ")
+                    }
+                } else {
+                    String::new()
+                };
+                current.push(Span::raw(prefix));
+            }
+            Event::End(TagEnd::Item) => {
+                if !current.is_empty() {
+                    lines.push(Line::from(std::mem::take(&mut current)));
+                }
+            }
+            Event::TaskListMarker(checked) => {
+                let glyph = if theme.colors_enabled {
+                    if checked { "☑ " } else { "☐ " }
+                } else if checked {
+                    "[x] "
+                } else {
+                    "[ ] "
+                };
+                if let Some(last) = current.last_mut() {
+                    let old = last.content.to_string();
+                    let new_content = if let Some(stripped) = old.strip_suffix("- ") {
+                        format!("{stripped}{glyph}")
+                    } else {
+                        format!("{old}{glyph}")
+                    };
+                    *last = Span::raw(new_content);
+                } else {
+                    current.push(Span::raw(glyph.to_string()));
+                }
+            }
             _ => {}
         }
     }
@@ -110,17 +162,21 @@ fn wrap_line(line: Line<'static>, max_width: usize) -> Vec<Line<'static>> {
     let mut out: Vec<Line<'static>> = Vec::new();
     let mut row: Vec<Span<'static>> = Vec::new();
     let mut row_w: usize = 0;
+    let mut first_row = true;
 
     for (text, style, is_space) in tokens {
         let w = text.chars().count();
         if is_space {
-            if row_w == 0 {
-                continue; // skip leading whitespace on a new row
+            // Preserve leading whitespace on the first (un-wrapped) row so
+            // list indent is kept. After any wrap-induced break, drop it.
+            if row_w == 0 && !first_row {
+                continue;
             }
             if row_w + w > max_width {
                 out.push(Line::from(std::mem::take(&mut row)));
                 row_w = 0;
-                continue; // drop the space at the break point
+                first_row = false;
+                continue;
             }
             row.push(Span::styled(text, style));
             row_w += w;
@@ -133,10 +189,12 @@ fn wrap_line(line: Line<'static>, max_width: usize) -> Vec<Line<'static>> {
             let mut truncated: String = text.chars().take(take).collect();
             truncated.push('…');
             out.push(Line::from(Span::styled(truncated, style)));
+            first_row = false;
         } else {
             if row_w + w > max_width {
                 out.push(Line::from(std::mem::take(&mut row)));
                 row_w = 0;
+                first_row = false;
             }
             row.push(Span::styled(text, style));
             row_w += w;
@@ -431,6 +489,50 @@ mod tests {
     #[test]
     fn heading_empty_does_not_panic() {
         let _ = render("#", 80, 10, &theme());
+    }
+
+    #[test]
+    fn list_bulleted_emits_dash_prefix() {
+        let lines = render("- a\n- b", 80, 10, &theme());
+        let texts: Vec<String> = lines.iter().map(line_text).collect();
+        assert_eq!(texts, vec!["- a", "- b"]);
+    }
+
+    #[test]
+    fn list_ordered_emits_numeric_prefix() {
+        let lines = render("1. a\n2. b", 80, 10, &theme());
+        let texts: Vec<String> = lines.iter().map(line_text).collect();
+        assert_eq!(texts, vec!["1. a", "2. b"]);
+    }
+
+    #[test]
+    fn list_ordered_starting_at_n_uses_that_number() {
+        let lines = render("3. a\n4. b", 80, 10, &theme());
+        let texts: Vec<String> = lines.iter().map(line_text).collect();
+        assert_eq!(texts, vec!["3. a", "4. b"]);
+    }
+
+    #[test]
+    fn list_tasklist_uses_unicode_glyphs_with_colors() {
+        let t = Theme::with_colors(true);
+        let lines = render("- [x] done\n- [ ] todo", 80, 10, &t);
+        let texts: Vec<String> = lines.iter().map(line_text).collect();
+        assert_eq!(texts, vec!["☑ done", "☐ todo"]);
+    }
+
+    #[test]
+    fn list_tasklist_uses_ascii_in_no_color() {
+        let t = Theme::with_colors(false);
+        let lines = render("- [x] done\n- [ ] todo", 80, 10, &t);
+        let texts: Vec<String> = lines.iter().map(line_text).collect();
+        assert_eq!(texts, vec!["[x] done", "[ ] todo"]);
+    }
+
+    #[test]
+    fn list_nested_preserves_indent() {
+        let lines = render("- a\n  - b", 80, 10, &theme());
+        let texts: Vec<String> = lines.iter().map(line_text).collect();
+        assert_eq!(texts, vec!["- a", "  - b"]);
     }
 
     #[test]

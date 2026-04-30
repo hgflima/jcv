@@ -118,7 +118,7 @@ Substituir o render de texto plano dos nós `text` por markdown formatado (Commo
   - **Files:** `src/render/markdown.rs`
   - **Scope:** S
 
-- [ ] **Task 8: Listas (bulleted + ordered + tasklists)**
+- [x] **Task 8: Listas (bulleted + ordered + tasklists)**
   - **Descrição:** `Start(List(None))` = bulleted, `Start(List(Some(n)))` = ordered começando em `n`. Cada `Item` emite uma Line prefixada: `"- "` (bulleted), `"N. "` (ordered, contador local). Indent de 2 spaces por nível de aninhamento. Tasklists: `Event::TaskListMarker(true)` → `"☑ "`, `false` → `"☐ "` (ASCII `[x]`/`[ ]` se `NO_COLOR` OU se Unicode indisponível — usar `NO_COLOR` como proxy v1; melhorias adiadas).
   - **Acceptance:**
     - [ ] `- a\n- b` → 2 lines `"- a"`, `"- b"`
