@@ -1,6 +1,7 @@
 //! Rendering pipeline: nodes → ratatui widgets onto a frame.
 
 pub mod edges;
+pub mod markdown;
 pub mod nodes;
 pub mod overlay;
 pub mod theme;
