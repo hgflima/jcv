@@ -1,0 +1,53 @@
+{
+	"nodes":[
+		{"id":"title001","type":"text","text":"# Diagrama de Sequência — Pagamento Stripe (PaymentIntents API)\n\nFluxo: checkout → criação de PaymentIntent → confirmação client-side → autorização → webhook assíncrono → fulfillment","x":-1340,"y":-960,"width":2200,"height":120},
+
+		{"id":"actor_cust","type":"text","text":"**Customer**\n\nNavegador / app","x":-1320,"y":-800,"width":240,"height":80,"color":"1"},
+		{"id":"actor_fe","type":"text","text":"**Merchant Frontend**\n\nStripe.js + Elements","x":-820,"y":-800,"width":240,"height":80,"color":"4"},
+		{"id":"actor_be","type":"text","text":"**Merchant Backend**\n\nServidor (sk_live_...)","x":-320,"y":-800,"width":240,"height":80,"color":"5"},
+		{"id":"actor_stripe","type":"text","text":"**Stripe API**\n\napi.stripe.com","x":180,"y":-800,"width":240,"height":80,"color":"6"},
+		{"id":"actor_issuer","type":"text","text":"**Card Network / Issuer**\n\nVisa, Mastercard, banco emissor","x":680,"y":-800,"width":240,"height":80,"color":"2"},
+
+		{"id":"life_cust","type":"text","text":"","x":-1202,"y":-700,"width":4,"height":1700,"color":"1"},
+		{"id":"life_fe","type":"text","text":"","x":-702,"y":-700,"width":4,"height":1700,"color":"4"},
+		{"id":"life_be","type":"text","text":"","x":-202,"y":-700,"width":4,"height":1700,"color":"5"},
+		{"id":"life_stripe","type":"text","text":"","x":298,"y":-700,"width":4,"height":1700,"color":"6"},
+		{"id":"life_issuer","type":"text","text":"","x":798,"y":-700,"width":4,"height":1700,"color":"2"},
+
+		{"id":"s01","type":"text","text":"**1. Inicia checkout**\n\nClica \"Pagar\" no carrinho","x":-1340,"y":-620,"width":280,"height":90,"color":"1"},
+		{"id":"s02","type":"text","text":"**2. Monta formulário**\n\nCarrega Stripe.js e Elements (Card / Payment Element)","x":-840,"y":-490,"width":280,"height":90,"color":"4"},
+		{"id":"s03","type":"text","text":"**3. Recebe pedido**\n\nValida carrinho, calcula amount em centavos","x":-340,"y":-360,"width":280,"height":90,"color":"5"},
+		{"id":"s04","type":"text","text":"**4. Cria PaymentIntent**\n\nIdempotency-Key recomendado; retorna client_secret","x":160,"y":-230,"width":280,"height":90,"color":"6"},
+		{"id":"s05","type":"text","text":"**5. Devolve client_secret**\n\nNUNCA exponha sk_*; só client_secret é seguro p/ frontend","x":-340,"y":-100,"width":280,"height":90,"color":"5"},
+		{"id":"s06","type":"text","text":"**6. confirmCardPayment**\n\nStripe.js cifra o cartão e fala direto com Stripe (PCI SAQ A)","x":-840,"y":30,"width":280,"height":90,"color":"4"},
+		{"id":"s07","type":"text","text":"**7. Roteia autorização**\n\nDecide 3DS (SCA) conforme regulamentação / risk score","x":160,"y":160,"width":280,"height":90,"color":"6"},
+		{"id":"s08","type":"text","text":"**8. Autoriza ou recusa**\n\nApproved / Declined / 3DS Challenge (requires_action)","x":660,"y":290,"width":280,"height":90,"color":"2"},
+		{"id":"s09","type":"text","text":"**9. Atualiza PaymentIntent**\n\nstatus: succeeded | requires_action | requires_payment_method","x":160,"y":420,"width":280,"height":90,"color":"6"},
+		{"id":"s10","type":"text","text":"**10. Recebe status no cliente**\n\nSe requires_action: handleNextAction (3DS redirect)","x":-840,"y":550,"width":280,"height":90,"color":"4"},
+		{"id":"s11","type":"text","text":"**11. Webhook (async)**\n\nPOST para /webhooks/stripe — fonte da verdade para fulfillment","x":-340,"y":680,"width":280,"height":90,"color":"5"},
+		{"id":"s12","type":"text","text":"**12. Valida assinatura**\n\nStripe-Signature + whsec_...; só então persiste e libera pedido","x":-340,"y":810,"width":280,"height":90,"color":"5"},
+		{"id":"s13","type":"text","text":"**13. Render success**\n\nRedirect para /success?payment_intent=pi_...","x":-840,"y":940,"width":280,"height":90,"color":"4"},
+		{"id":"s14","type":"text","text":"**14. Vê confirmação**\n\nRecibo / e-mail enviado pelo merchant","x":-1340,"y":940,"width":280,"height":90,"color":"1"},
+
+		{"id":"note_idem","type":"text","text":"**Idempotência**\n\nUse `Idempotency-Key` no POST /v1/payment_intents para tolerar retries de rede sem cobrar duas vezes.","x":680,"y":-360,"width":300,"height":140,"color":"6"},
+		{"id":"note_webhook","type":"text","text":"**Por que webhook é fonte da verdade?**\n\nO callback do confirmCardPayment pode ser perdido (rede cai, usuário fecha aba). O webhook é retentado por Stripe até 3 dias — só faça fulfillment a partir dele.","x":160,"y":680,"width":300,"height":200,"color":"1"},
+		{"id":"note_pci","type":"text","text":"**PCI Scope**\n\nCom Stripe.js + Elements os dados do cartão NUNCA tocam seu servidor. Você fica em SAQ A (escopo mínimo).","x":-1340,"y":30,"width":280,"height":160,"color":"4"},
+
+		{"id":"legend","type":"text","text":"**Legenda**\n\n- 🟥 Customer (browser)\n- 🟩 Frontend (Stripe.js)\n- 🟦 Backend (sk_live)\n- 🟪 Stripe API\n- 🟧 Issuer / Network\n\nEdges tracejados = chamada assíncrona (webhook)","x":680,"y":940,"width":280,"height":220,"color":"6"}
+	],
+	"edges":[
+		{"id":"m01","fromNode":"s01","fromSide":"right","toNode":"s02","toSide":"left","label":"abre formulário de pagamento"},
+		{"id":"m02","fromNode":"s02","fromSide":"right","toNode":"s03","toSide":"left","label":"POST /create-payment-intent { amount, currency, items }"},
+		{"id":"m03","fromNode":"s03","fromSide":"right","toNode":"s04","toSide":"left","label":"POST /v1/payment_intents (Bearer sk_...)"},
+		{"id":"m04","fromNode":"s04","fromSide":"left","toNode":"s05","toSide":"right","label":"200 { id, client_secret, status: requires_payment_method }"},
+		{"id":"m05","fromNode":"s05","fromSide":"left","toNode":"s06","toSide":"right","label":"{ clientSecret }"},
+		{"id":"m06","fromNode":"s06","fromSide":"right","toNode":"s07","toSide":"left","label":"stripe.confirmCardPayment(clientSecret, { payment_method })"},
+		{"id":"m07","fromNode":"s07","fromSide":"right","toNode":"s08","toSide":"left","label":"Authorization Request (ISO 8583 via rede)"},
+		{"id":"m08","fromNode":"s08","fromSide":"left","toNode":"s09","toSide":"right","label":"Approved / Declined / 3DS"},
+		{"id":"m09","fromNode":"s09","fromSide":"left","toNode":"s10","toSide":"right","label":"PaymentIntent atualizado (resposta do confirm)"},
+		{"id":"m10","fromNode":"s09","fromSide":"left","toNode":"s11","toSide":"right","color":"1","label":"webhook payment_intent.succeeded (assíncrono, retry até 3d)"},
+		{"id":"m11","fromNode":"s11","fromSide":"bottom","toNode":"s12","toSide":"top","label":"verify Stripe-Signature → fulfill order"},
+		{"id":"m12","fromNode":"s10","fromSide":"left","toNode":"s13","toSide":"top","label":"render success / handleNextAction se 3DS"},
+		{"id":"m13","fromNode":"s13","fromSide":"left","toNode":"s14","toSide":"right","label":"exibe recibo"}
+	]
+}
