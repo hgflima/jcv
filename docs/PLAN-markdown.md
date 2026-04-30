@@ -158,7 +158,7 @@ Substituir o render de texto plano dos nós `text` por markdown formatado (Commo
 
 ### Phase 4: Polish, fixture, ship
 
-- [ ] **Task 11: Fixture `markdown-basics.canvas` + snapshot test**
+- [x] **Task 11: Fixture `markdown-basics.canvas` + snapshot test**
   - **Descrição:** Criar `tests/fixtures/markdown-basics.canvas` com 1 nó `text` que exercita cada feature do SPEC §1 (inline, headings, listas, tasklists, blockquote, code block, hr, link). Adicionar snapshot test em `tests/render_snapshot_test.rs` (criar se não existir) que renderiza para `Buffer` 80×30 e compara via `insta::assert_snapshot!`. `cargo insta review` para aprovar primeira run.
   - **Acceptance:**
     - [ ] Fixture parseia sem erro (`cargo run -- tests/fixtures/markdown-basics.canvas` abre)

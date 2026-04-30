@@ -1,0 +1,30 @@
+---
+source: tests/render_snapshot_test.rs
+assertion_line: 41
+expression: text
+---
+┌──────────────────────────────────────────────────────────┐                    
+│Heading 1                                                 │                    
+│Heading 2                                                 │                    
+│Inline bold, italic, code, strike and a link              │                    
+│(https://example.com).                                    │                    
+│- bullet a                                                │                    
+│- bullet b                                                │                    
+│  - nested                                                │                    
+│1. ordered a                                              │                    
+│2. ordered b                                              │                    
+│☑ done                                                    │                    
+│☐ todo                                                    │                    
+││ quoted line                                             │                    
+││ │ nested quote                                          │                    
+│fn hello(){}                                              │                    
+│──────────────────────────────────────────────────────────│                    
+│                                                          │                    
+│                                                          │                    
+│                                                          │                    
+│                                                          │                    
+│                                                          │                    
+│                                                          │                    
+│                                                          │                    
+│                                                          │                    
+└──────────────────────────────────────────────────────────┘

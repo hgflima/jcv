@@ -1,0 +1,14 @@
+{
+  "nodes": [
+    {
+      "id": "md1",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 480,
+      "height": 400,
+      "text": "# Heading 1\n\n## Heading 2\n\nInline **bold**, *italic*, `code`, ~~strike~~ and a [link](https://example.com).\n\n- bullet a\n- bullet b\n  - nested\n\n1. ordered a\n2. ordered b\n\n- [x] done\n- [ ] todo\n\n> quoted line\n> > nested quote\n\n```\nfn hello(){}\n```\n\n---"
+    }
+  ],
+  "edges": []
+}
