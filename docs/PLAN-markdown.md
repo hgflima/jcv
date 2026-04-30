@@ -107,7 +107,7 @@ Substituir o render de texto plano dos nós `text` por markdown formatado (Commo
 
 ### Phase 3: Block rendering (vertical slice 2)
 
-- [ ] **Task 7: Headings (1-6)**
+- [x] **Task 7: Headings (1-6)**
   - **Descrição:** `Start(Heading { level, .. })` empurra estilo `bold + fg=theme.heading`; H1/H2 adicionam `UNDERLINED`. Não alterar geometria.
   - **Acceptance:**
     - [ ] `# H1` → Line com bold + heading color + UNDERLINED

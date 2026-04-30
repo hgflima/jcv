@@ -2,7 +2,7 @@
 //! `Event::Text` as plain text. Inline styling, blocks, wrap and
 //! truncation come in later tasks of PLAN-markdown.md.
 
-use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 
@@ -32,6 +32,22 @@ fn parse(text: &str, theme: &Theme) -> Vec<Line<'static>> {
 
     for event in parser {
         match event {
+            Event::Start(Tag::Heading { level, .. }) => {
+                let mut s = Style::default().add_modifier(Modifier::BOLD);
+                if matches!(level, HeadingLevel::H1 | HeadingLevel::H2) {
+                    s = s.add_modifier(Modifier::UNDERLINED);
+                }
+                if theme.colors_enabled {
+                    s = s.fg(theme.heading);
+                }
+                style_stack.push(s);
+            }
+            Event::End(TagEnd::Heading(_)) => {
+                style_stack.pop();
+                if !current.is_empty() {
+                    lines.push(Line::from(std::mem::take(&mut current)));
+                }
+            }
             Event::Start(Tag::Strong) => {
                 style_stack.push(Style::default().add_modifier(Modifier::BOLD));
             }
@@ -386,6 +402,35 @@ mod tests {
             .map(|s| s.content.as_ref()).collect();
         assert!(first.ends_with('…'), "expected ellipsis in {first:?}");
         assert!(first.chars().count() <= 3, "exceeds width: {first:?}");
+    }
+
+    #[test]
+    fn heading_h1_has_bold_color_and_underlined() {
+        use ratatui::style::Modifier;
+        let t = Theme::with_colors(true);
+        let lines = render("# H1", 80, 10, &t);
+        let span = lines.iter().flat_map(|l| &l.spans)
+            .find(|s| s.content.contains("H1")).unwrap();
+        assert!(span.style.add_modifier.contains(Modifier::BOLD));
+        assert_eq!(span.style.fg, Some(t.heading));
+        assert!(span.style.add_modifier.contains(Modifier::UNDERLINED));
+    }
+
+    #[test]
+    fn heading_h3_has_bold_color_no_underline() {
+        use ratatui::style::Modifier;
+        let t = Theme::with_colors(true);
+        let lines = render("### H3", 80, 10, &t);
+        let span = lines.iter().flat_map(|l| &l.spans)
+            .find(|s| s.content.contains("H3")).unwrap();
+        assert!(span.style.add_modifier.contains(Modifier::BOLD));
+        assert_eq!(span.style.fg, Some(t.heading));
+        assert!(!span.style.add_modifier.contains(Modifier::UNDERLINED));
+    }
+
+    #[test]
+    fn heading_empty_does_not_panic() {
+        let _ = render("#", 80, 10, &theme());
     }
 
     #[test]
