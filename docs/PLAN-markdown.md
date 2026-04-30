@@ -64,7 +64,7 @@ Substituir o render de texto plano dos nós `text` por markdown formatado (Commo
   - **Files:** `src/render/markdown.rs`
   - **Scope:** M
 
-- [ ] **Task 4: Inline links com fallback `label (url)`**
+- [x] **Task 4: Inline links com fallback `label (url)`**
   - **Descrição:** Tratar `Start(Link { dest_url, .. })` e `End(Link)`. Decisão tomada com base no §Risks: se não existe helper OSC 8 em uso (ver Open Question 1), emitir sempre `label (url)` com `label` em `theme.link` + `Modifier::UNDERLINED`. Caso contrário, reusar a helper.
   - **Acceptance:**
     - [ ] `[label](https://x)` → spans `[label, " (https://x)"]` (ou OSC 8 se helper existir)

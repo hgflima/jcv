@@ -16,6 +16,7 @@ pub fn render(text: &str, _width: u16, _height: u16, theme: &Theme) -> Vec<Line<
     let mut lines: Vec<Line<'static>> = Vec::new();
     let mut current: Vec<Span<'static>> = Vec::new();
     let mut style_stack: Vec<Style> = Vec::new();
+    let mut url_stack: Vec<String> = Vec::new();
 
     for event in parser {
         match event {
@@ -27,6 +28,20 @@ pub fn render(text: &str, _width: u16, _height: u16, theme: &Theme) -> Vec<Line<
             }
             Event::Start(Tag::Strikethrough) => {
                 style_stack.push(Style::default().add_modifier(Modifier::CROSSED_OUT));
+            }
+            Event::Start(Tag::Link { dest_url, .. }) => {
+                url_stack.push(dest_url.into_string());
+                let mut s = Style::default().add_modifier(Modifier::UNDERLINED);
+                if theme.colors_enabled {
+                    s = s.fg(theme.link);
+                }
+                style_stack.push(s);
+            }
+            Event::End(TagEnd::Link) => {
+                style_stack.pop();
+                if let Some(url) = url_stack.pop() {
+                    current.push(Span::raw(format!(" ({url})")));
+                }
             }
             Event::End(TagEnd::Strong | TagEnd::Emphasis | TagEnd::Strikethrough) => {
                 style_stack.pop();
@@ -143,6 +158,44 @@ mod tests {
         assert_eq!(code.style.bg, None);
         let strike = spans.iter().find(|s| s.content.as_ref() == "x").unwrap();
         assert!(strike.style.add_modifier.contains(Modifier::CROSSED_OUT));
+    }
+
+    #[test]
+    fn link_emits_label_then_url_in_parens() {
+        let lines = render("[label](https://x)", 80, 10, &theme());
+        let texts: Vec<&str> = lines.iter().flat_map(|l| &l.spans)
+            .map(|s| s.content.as_ref()).collect();
+        assert_eq!(texts, vec!["label", " (https://x)"]);
+    }
+
+    #[test]
+    fn link_label_has_link_color_and_underlined() {
+        use ratatui::style::Modifier;
+        let t = Theme::with_colors(true);
+        let lines = render("[label](https://x)", 80, 10, &t);
+        let label = lines.iter().flat_map(|l| &l.spans)
+            .find(|s| s.content.as_ref() == "label").unwrap();
+        assert_eq!(label.style.fg, Some(t.link));
+        assert!(label.style.add_modifier.contains(Modifier::UNDERLINED));
+    }
+
+    #[test]
+    fn link_no_color_drops_color_keeps_underlined() {
+        use ratatui::style::Modifier;
+        let t = Theme::with_colors(false);
+        let lines = render("[label](https://x)", 80, 10, &t);
+        let label = lines.iter().flat_map(|l| &l.spans)
+            .find(|s| s.content.as_ref() == "label").unwrap();
+        assert_eq!(label.style.fg, None);
+        assert!(label.style.add_modifier.contains(Modifier::UNDERLINED));
+    }
+
+    #[test]
+    fn link_url_with_special_chars_not_truncated() {
+        let lines = render("[x](https://a.com/?q=1&p=2#frag)", 80, 10, &theme());
+        let url_span = lines.iter().flat_map(|l| &l.spans)
+            .find(|s| s.content.as_ref().starts_with(" (")).unwrap();
+        assert_eq!(url_span.content.as_ref(), " (https://a.com/?q=1&p=2#frag)");
     }
 
     #[test]
